@@ -23,7 +23,7 @@ export function SlideEditorPage() {
   if (!isNew && q.isError) return <ErrorNote error={q.error} />;
   const s = q.data;
   if (!isNew && can('admin') && (s.pendingSubmitted || s.status === 'pending') && !sp.get('edit')) return <ReviewView slide={s} />;
-  return <EditView slide={s} />;
+  return <EditView key={`${s?.id}:${s?.assetId}`} slide={s} />;
 }
 
 // ---------------------------------------------------------------- review (mockup: Review slide)
@@ -202,6 +202,8 @@ function EditView({ slide }: { slide?: any }) {
                 <div className="min-w-0"><span className="body-strong block truncate">{f.asset?.name ?? 'No graphic chosen'}</span>{f.asset?.meta?.width && <span className="caption text-faint">{f.asset.meta.width} × {f.asset.meta.height}</span>}</div>
                 <div className="flex flex-wrap items-end gap-3">
                   <SegmentedControl label="Fit" options={[{ value: 'cover', label: 'Fill' }, { value: 'contain', label: 'Fit' }]} value={f.fit} onChange={(v) => upd({ fit: v as any })} />
+                  {f.asset?.design && <Button disabled={locked || archived} onClick={() => nav(`/slides/design?asset=${f.assetId}${slide ? `&slide=${slide.id}` : ''}`)}>Edit design</Button>}
+                  {isNew && <Button onClick={() => nav('/slides/design')}>Design one</Button>}
                   <Button disabled={locked || archived} icon="media" onClick={() => setPick(true)}>{f.assetId ? 'Change graphic' : 'Choose graphic'}</Button>
                 </div>
               </div>

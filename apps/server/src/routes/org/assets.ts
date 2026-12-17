@@ -28,6 +28,7 @@ export function assetJson(ctx: Ctx, a: AssetDoc, rends: RenditionDoc[] = []) {
   const preview = a.type === 'image' ? playback : a.type === 'url' ? snap : playback;
   return {
     id: String(a._id), type: a.type, name: a.name, status: a.status, progress: a.progress ?? (a.status === 'ready' ? 1 : 0), error: a.error ?? null, tags: a.tags, meta: a.meta,
+    design: a.design ?? null,
     source: { filename: a.source.filename, mime: a.source.mime, bytes: a.source.bytes, url: a.source.url }, refreshEverySec: a.refreshEverySec, stream: a.stream ? { live: a.stream.live, checkedAt: a.stream.checkedAt?.toISOString() } : undefined,
     posterUrl: poster ? blobUrl(ctx, poster.sha256) : preview && a.type !== 'video' ? blobUrl(ctx, preview.sha256) : null,
     previewUrl: preview ? blobUrl(ctx, preview.sha256) : null, capturedAt: snap?.capturedAt?.toISOString(),
@@ -148,9 +149,10 @@ export async function assetRoutes(app: FastifyInstance, ctx: Ctx) {
     return (await assetsJson(ctx, [asset]))[0];
   });
 
-  r.patch('/assets/:id', { preHandler: editor, schema: { params: IdParam, body: z.object({ name: z.string().trim().min(1).max(120).optional(), tags: z.array(z.string().trim().min(1).max(40)).optional(), url: z.string().url().optional(), refreshEverySec: z.number().int().min(30).max(86400).optional() }) } }, async (req) => {
+  r.patch('/assets/:id', { preHandler: editor, schema: { params: IdParam, body: z.object({ design: z.record(z.string(), z.unknown()).refine((d) => JSON.stringify(d).length < 8000, 'Design is too large.').optional(), name: z.string().trim().min(1).max(120).optional(), tags: z.array(z.string().trim().min(1).max(40)).optional(), url: z.string().url().optional(), refreshEverySec: z.number().int().min(30).max(86400).optional() }) } }, async (req) => {
     const a = await getOwned(ctx.d.c.assets, req.params.id, req.oa!, 'That asset');
     const set: any = { updatedAt: new Date() };
+    if (req.body.design && a.type === 'image') set.design = req.body.design;
     if (req.body.name) set.name = req.body.name; if (req.body.tags) set.tags = req.body.tags;
     if (req.body.url && (a.type === 'url' || a.type === 'stream')) set['source.url'] = req.body.url;
     if (req.body.refreshEverySec && a.type === 'url') set.refreshEverySec = req.body.refreshEverySec;

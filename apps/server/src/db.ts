@@ -20,6 +20,8 @@ export interface AssetDoc {
   meta: { width?: number; height?: number; durationSec?: number; codec?: string; fps?: number; hasAudio?: boolean; hasAlpha?: boolean };
   status: 'processing' | 'ready' | 'failed'; progress?: number; error?: string | null; tags: string[];
   refreshEverySec?: number; stream?: { live: boolean | null; checkedAt?: Date };
+  /** Settings of the in-app slide designer, kept so a designed slide can be reopened and edited. */
+  design?: Record<string, unknown>;
   createdBy: Id; createdAt: Date; updatedAt: Date;
 }
 export interface RenditionDoc {

@@ -69,7 +69,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     const tz = oa.org.timezone; const a = extras.assets.get(s.assetId);
     return {
       id: String(s._id), title: s.title, kicker: s.kicker ?? null, assetId: s.assetId, durationSec: s.durationSec ?? null, fit: s.fit, window: s.window, windowText: s.status === 'archived' && (s.window as any)?.endsAt ? `Ended ${humanDateTime((s.window as any).endsAt, tz).replace(/^\w+, /, '').replace(/ at .*/, '')}` : formatWindow(s.window as any, tz), tags: s.tags,
-      status: s.status, statuses: statusesOf(s), asset: a ? { id: a.id, type: a.type, name: a.name, status: a.status, posterUrl: a.posterUrl, previewUrl: a.previewUrl, meta: a.meta } : null,
+      status: s.status, statuses: statusesOf(s), asset: a ? { id: a.id, type: a.type, name: a.name, status: a.status, posterUrl: a.posterUrl, previewUrl: a.previewUrl, meta: a.meta, design: a.design } : null,
       playlists: extras.plNames(s), paused: !!s.pausedAt, mine: s.createdBy === oa.actor.userId, inWindowNow: s.status === 'published' && !s.pausedAt ? isInWindow(s.window as any, Date.now(), tz) : false,
       hasPendingRevision: !!s.pendingRevision, pendingSubmitted: !!s.pendingRevision?.submittedAt,
       submittedBy: extras.users?.get(s.submittedBy ?? '') ?? null, submittedAt: (s as any).submittedAt ? new Date((s as any).submittedAt).toISOString() : null, reviewNote: s.reviewNote ?? null, createdBy: extras.users?.get(s.createdBy) ?? null, updatedAt: s.updatedAt.toISOString(), publishedAt: s.publishedAt?.toISOString() ?? null,

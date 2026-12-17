@@ -11,6 +11,7 @@ import { LoginPage, SetupPage, InvitePage, MagicPage } from './pages/Auth';
 import { DashboardPage } from './pages/Dashboard';
 import { SlidesPage } from './pages/Slides';
 import { SlideEditorPage } from './pages/SlideEditor';
+import { SlideDesignerPage } from './pages/SlideDesigner';
 import { MediaPage } from './pages/Media';
 import { PlaylistsPage } from './pages/Playlists';
 import { SchedulePage } from './pages/Schedule';
@@ -94,6 +95,7 @@ function Gate() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/slides" element={<SlidesPage />} />
+          <Route path="/slides/design" element={<SlideDesignerPage />} />
           <Route path="/slides/:id" element={<SlideEditorPage />} />
           <Route path="/media" element={<MediaPage />} />
           <Route path="/playlists" element={<PlaylistsPage />} />

@@ -183,7 +183,7 @@ export function StatusBadges({ statuses }: { statuses: string[] }) {
 }
 
 export function Thumb({ asset, className = '', fit = 'cover', style }: { asset?: any; className?: string; fit?: 'cover' | 'contain'; style?: React.CSSProperties }) {
-  const url = asset?.previewUrl ?? asset?.posterUrl;
+  const url = asset?.posterUrl ?? asset?.previewUrl;
   const icon = asset?.type === 'video' ? 'film' : asset?.type === 'stream' ? 'broadcast' : asset?.type === 'url' ? 'globe' : 'media';
   return (
     <div className={`relative overflow-hidden bg-sunk ${className}`} style={{ aspectRatio: '16 / 9', ...style }}>

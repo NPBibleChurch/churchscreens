@@ -19,7 +19,7 @@ const Env = z.object({
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   S3_FORCE_PATH_STYLE: bool(true),
-  IMAGE_MAX_EDGE: z.coerce.number().int().min(640).max(7680).default(2560),
+  IMAGE_MAX_EDGE: z.coerce.number().int().min(640).max(7680).default(3840),
   IMAGE_JPEG_QUALITY: z.coerce.number().int().min(50).max(95).default(82),
   PUBLIC_URL: z.string().default('http://localhost:8080'),
   PORT: z.coerce.number().default(8080),

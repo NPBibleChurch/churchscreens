@@ -131,7 +131,7 @@ async function processImage(ctx: Ctx, asset: AssetDoc) {
       ? await pipeline.png({ compressionLevel: 9, palette: true, quality: 90 }).toBuffer({ resolveWithObject: true })
       : await pipeline.jpeg({ quality: ctx.cfg.IMAGE_JPEG_QUALITY, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer({ resolveWithObject: true });
     await addRendition(ctx, asset, out.data, 'playback', alpha ? 'image/png' : 'image/jpeg', alpha ? '.png' : '.jpg', { width: out.info.width, height: out.info.height });
-    const poster = await base().resize({ width: 640, withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer({ resolveWithObject: true });
+    const poster = await base().resize({ width: 960, withoutEnlargement: true }).jpeg({ quality: 78, mozjpeg: true }).toBuffer({ resolveWithObject: true });
     await addRendition(ctx, asset, poster.data, 'poster', 'image/jpeg', '.jpg', { width: poster.info.width, height: poster.info.height });
     await ctx.d.c.assets.updateOne({ _id: asset._id }, { $set: { meta: { width: meta.width, height: meta.height, hasAlpha: alpha } } });
   } finally { await src.release(); }

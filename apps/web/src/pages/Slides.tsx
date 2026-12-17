@@ -87,7 +87,7 @@ export function SlidesPage() {
                   </label>
                 )}
                 <a href={`/slides/${s.id}`} className="block rounded-lg focus-visible:outline-2" aria-label={`Open ${s.title}`}>
-                  <SlideCard title={s.title} kicker={s.kicker ?? undefined} image={s.asset?.previewUrl ?? s.asset?.posterUrl} color="var(--pine-800)" statuses={s.statuses} window={s.windowText} playlists={s.playlists || '—'} />
+                  <SlideCard title={s.title} kicker={s.kicker ?? undefined} image={s.asset?.posterUrl ?? s.asset?.previewUrl} color="var(--pine-800)" statuses={s.statuses} window={s.windowText} playlists={s.playlists || '—'} />
                 </a>
               </div>
             ))}

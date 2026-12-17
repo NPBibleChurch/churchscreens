@@ -31,6 +31,13 @@ public final class PlayerEngine: ObservableObject {
     @Published public private(set) var updateAvailable: UpdateInfo?
     @Published public private(set) var fps: Double = 0
     @Published public var previewEnabled = false
+    @Published public private(set) var ndiEnabled = true
+    @Published public private(set) var displayEnabled = false
+    @Published public private(set) var displayID: UInt32 = 0
+    @Published public private(set) var displays: [DisplayInfo] = []
+    /// The display is actually showing the output right now (enabled and the chosen display is connected).
+    @Published public private(set) var displayActive = false
+    @Published public private(set) var displayName = ""
 
     public let settings: PlayerSettings
     private let cache = AssetCache()
@@ -39,6 +46,9 @@ public final class PlayerEngine: ObservableObject {
     private var etag: String?
     private var producer: FrameProducer?
     private var sender: NDISender?
+    private let display = DisplayOutput()
+    private var lastOutput: (width: Int, height: Int, fps: Int, name: String, audio: Bool)?
+    private var screenObserver: NSObjectProtocol?
     private var timer: DispatchSourceTimer?
     private let renderQueue = DispatchQueue(label: "org.churchscreens.render", qos: .userInteractive)
     private var tasks: [Task<Void, Never>] = []
@@ -48,12 +58,21 @@ public final class PlayerEngine: ObservableObject {
     private var lastPreview = Date.distantPast
     private var renderedPlaying: Playing?
 
-    public init(settings: PlayerSettings = .shared) { self.settings = settings }
+    public init(settings: PlayerSettings = .shared) {
+        self.settings = settings
+        ndiEnabled = settings.ndiEnabled; displayEnabled = settings.displayEnabled; displayID = settings.displayID
+        displays = Displays.all()
+        screenObserver = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.displays = Displays.all(); self?.refreshDisplay() }
+        }
+    }
 
     /// Fills the published state without starting anything. Used only to render UI screenshots.
-    public func debugFill(state: PlayerState, screen: ScreenInfo? = nil, online: Bool = true, nowPlaying: String = "—", playlist: String = "—", ndi: Bool = true, receivers: Int = 0) {
+    public func debugFill(state: PlayerState, screen: ScreenInfo? = nil, online: Bool = true, nowPlaying: String = "—", playlist: String = "—", ndi: Bool = true, receivers: Int = 0, display: Bool = false, ndiOn: Bool = true) {
         self.state = state; self.screen = screen; self.online = online; nowPlayingTitle = nowPlaying; playlistName = playlist
         ndiAvailable = ndi; ndiName = screen.map { "CHURCHSCREENS (\($0.name))" } ?? ""; ndiConnections = receivers; lastSync = Date(); cacheBytes = 4_800_000; fps = 30
+        ndiEnabled = ndiOn; displayEnabled = display; displayActive = display; displayName = "LG UltraFine"
+        displays = [DisplayInfo(id: 1, name: "Built-in Retina Display", width: 3024, height: 1964, isMain: true), DisplayInfo(id: 2, name: "LG UltraFine", width: 3840, height: 2160, isMain: false)]; displayID = 2
     }
 
     // MARK: lifecycle
@@ -61,6 +80,7 @@ public final class PlayerEngine: ObservableObject {
     public func start() {
         stop()
         NDIRuntime.shared.load(); ndiAvailable = NDIRuntime.shared.isAvailable
+        displays = Displays.all(); refreshDisplay()
         guard let base = settings.serverBase else { state = .needsServer; showSlate(nil); return }
         api = DeviceAPI(base: base, token: settings.deviceToken)
         if settings.deviceToken == nil { beginPairing() } else { beginRunning() }
@@ -71,6 +91,29 @@ public final class PlayerEngine: ObservableObject {
         timer?.cancel(); timer = nil
     }
     public func unpair() { settings.resetPairing(); start() }
+
+    // MARK: outputs
+
+    public func displayDebug() -> (Data?, String) { (display.contentsPNG(), display.windowInfo) }
+
+    public func setNDIEnabled(_ on: Bool) {
+        settings.ndiEnabled = on; ndiEnabled = on
+        if let o = lastOutput { configureOutput(width: o.width, height: o.height, fps: o.fps, name: o.name, audio: o.audio) }
+    }
+    public func setDisplayEnabled(_ on: Bool) { settings.displayEnabled = on; displayEnabled = on; refreshDisplay() }
+    public func setDisplayID(_ id: UInt32) { settings.displayID = id; displayID = id; refreshDisplay() }
+
+    /// Shows or hides the full-screen window to match the settings and the connected displays.
+    private func refreshDisplay() {
+        guard displayEnabled, let screen = Displays.resolve(displayID) else {
+            display.close(); displayActive = false; displayName = ""
+            if displayEnabled { PlayerLog.shared.warn("The chosen display isn't connected.") }
+            return
+        }
+        let wasActive = displayActive
+        display.show(on: screen); displayActive = true; displayName = screen.localizedName
+        if !wasActive { PlayerLog.shared.info("Full-screen output on \(screen.localizedName)") }
+    }
 
     // MARK: pairing
 
@@ -202,9 +245,11 @@ public final class PlayerEngine: ObservableObject {
 
     private func configureOutput(width: Int, height: Int, fps: Int, name: String, audio: Bool) {
         timer?.cancel(); timer = nil
+        lastOutput = (width, height, fps, name, audio)
         sender = nil   // destroys the previous NDI source before the new one registers its name
-        let s = NDISender(name: name, frameRate: fps)
+        let s = ndiEnabled ? NDISender(name: name, frameRate: fps) : nil
         sender = s; ndiName = name; ndiAvailable = NDIRuntime.shared.isAvailable
+        let disp = display
         let comp = Compositor(width: width, height: height)
         let prod = FrameProducer(compositor: comp, cache: cache, audioSender: audio ? s : nil)
         prod.timeline = manifest?.timeline
@@ -218,10 +263,11 @@ public final class PlayerEngine: ObservableObject {
             let img = prod.frame(at: now)
             guard let pb = prod.compositor.render(img) else { return }
             s?.send(pb)
+            disp.enqueue(pb)
             self?.afterFrame(pb, prod: prod, now: now)
         }
         t.resume(); timer = t
-        PlayerLog.shared.info("Output \(width)×\(height) @ \(fps) fps as “\(name)”\(s == nil ? " (NDI unavailable)" : "")")
+        PlayerLog.shared.info("Output \(width)×\(height) @ \(fps) fps \(ndiEnabled ? "as “\(name)”\(s == nil ? " (NDI unavailable)" : "")" : "(NDI off)")")
     }
 
     private nonisolated func afterFrame(_ pb: CVPixelBuffer, prod: FrameProducer, now: Date) {
@@ -270,7 +316,8 @@ public final class PlayerEngine: ObservableObject {
     private func sendHeartbeat() async {
         guard let api else { return }
         let p = renderedPlaying
-        var health: [String: HealthValue] = ["ndi": .bool(sender != nil), "ndiConnections": .int(ndiConnections), "fps": .double((fps * 10).rounded() / 10),
+        let outs = [sender != nil ? "NDI" : nil, displayActive ? "Display" : nil].compactMap { $0 }
+        var health: [String: HealthValue] = ["ndi": .bool(sender != nil), "display": .bool(displayActive), "outputs": .string(outs.isEmpty ? "None" : outs.joined(separator: " + ")), "ndiConnections": .int(ndiConnections), "fps": .double((fps * 10).rounded() / 10),
                                              "downloading": .int(downloading), "status": .string(segmentStatus)]
         let thermal = ProcessInfo.processInfo.thermalState
         health["thermal"] = .string(["nominal", "fair", "serious", "critical"][thermal.rawValue])
@@ -322,7 +369,7 @@ public final class PlayerEngine: ObservableObject {
 
     public func identify(seconds: Double = 8) {
         guard let s = screen, let prod = producer else { return }
-        let img = Slate.identify(name: s.name, ndiName: ndiName, width: s.resolution.width, height: s.resolution.height)
+        let img = Slate.identify(name: s.name, ndiName: ndiEnabled ? ndiName : "", width: s.resolution.width, height: s.resolution.height)
         renderQueue.async { prod.overlay = img }
         renderQueue.asyncAfter(deadline: .now() + seconds) { prod.overlay = nil }
     }

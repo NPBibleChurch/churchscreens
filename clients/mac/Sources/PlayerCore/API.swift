@@ -47,7 +47,7 @@ public final class DeviceAPI {
     public let base: URL
     public var token: String?
     private let session: URLSession
-    public static let capabilities = ["hls", "max4k", "video-h264", "ndi"]
+    public static let capabilities = ["hls", "max4k", "video-h264", "ndi", "display"]
 
     public init(base: URL, token: String? = nil, session: URLSession? = nil) {
         self.base = base; self.token = token

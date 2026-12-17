@@ -80,3 +80,20 @@ final class PlaybackTests: XCTestCase {
     }
 }
 import CryptoKit
+
+final class OutputSettingsTests: XCTestCase {
+    func testOutputDefaults() {
+        let s = PlayerSettings(suite: "cs.test.outputs.\(UUID().uuidString)")
+        XCTAssertTrue(s.ndiEnabled, "NDI stays on by default")
+        XCTAssertFalse(s.displayEnabled, "a full-screen display is opt-in")
+        XCTAssertEqual(s.displayID, 0, "0 means automatic")
+        s.ndiEnabled = false; s.displayEnabled = true; s.displayID = 42
+        XCTAssertFalse(s.ndiEnabled); XCTAssertTrue(s.displayEnabled); XCTAssertEqual(s.displayID, 42)
+    }
+    func testDisplayResolveFallsBackToAConnectedScreen() {
+        // An unknown id (a display that was unplugged) falls back instead of returning nothing.
+        if NSScreen.screens.isEmpty { return }
+        XCTAssertNotNil(Displays.resolve(0)); XCTAssertNotNil(Displays.resolve(999_999))
+        XCTAssertEqual(Displays.all().count, NSScreen.screens.count)
+    }
+}

@@ -10,6 +10,11 @@ public final class PlayerSettings {
     public var serverURL: String { get { d.string(forKey: "serverURL") ?? "" } set { d.set(newValue, forKey: "serverURL") } }
     public var deviceToken: String? { get { d.string(forKey: "deviceToken") } set { d.set(newValue, forKey: "deviceToken") } }
     public var screenId: String? { get { d.string(forKey: "screenId") } set { d.set(newValue, forKey: "screenId") } }
+    /// Outputs. NDI is on by default (the original behaviour); a full-screen display is opt-in.
+    public var ndiEnabled: Bool { get { d.object(forKey: "ndiEnabled") as? Bool ?? true } set { d.set(newValue, forKey: "ndiEnabled") } }
+    public var displayEnabled: Bool { get { d.bool(forKey: "displayEnabled") } set { d.set(newValue, forKey: "displayEnabled") } }
+    /// CGDirectDisplayID of the chosen display; 0 = automatic.
+    public var displayID: UInt32 { get { UInt32(d.integer(forKey: "displayID")) } set { d.set(Int(newValue), forKey: "displayID") } }
     public var showPreview: Bool { get { d.bool(forKey: "showPreview") } set { d.set(newValue, forKey: "showPreview") } }
     /// Stable across launches so that a half-finished pairing survives a restart.
     public var pairingNonce: String {

@@ -1,0 +1,75 @@
+name: Mac player (rolling build)
+
+# Every push to main that touches the Mac player builds it and replaces the assets on one rolling
+# pre-release, tagged `mac-latest`. Tagged versions (v*) are handled by release.yml.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'clients/mac/**'
+      - '.github/workflows/mac-latest.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mac-latest
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: clients/mac/.build
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('clients/mac/Package.swift', 'clients/mac/Package.resolved') }}
+
+      - name: Test
+        working-directory: clients/mac
+        run: swift test
+
+      - name: Build app, zip and DMG
+        working-directory: clients/mac
+        env:
+          # Optional repository secrets for a Developer ID signed (and notarized) build. Without them the app is ad-hoc signed.
+          UPDATE_PUBLIC_KEY: ${{ secrets.UPDATE_PUBLIC_KEY }}
+        run: |
+          # 0.0.N sorts below every tagged release, so a rolling build never looks newer than a real version.
+          VERSION="0.0.${GITHUB_RUN_NUMBER}" BUILD="${GITHUB_RUN_NUMBER}" scripts/build-app.sh --dmg
+          # Stable file names so each build replaces the last and the download link never changes.
+          cp dist/ChurchScreensPlayer-*.dmg dist/ChurchScreensPlayer.dmg
+          cp dist/ChurchScreensPlayer-*.zip dist/ChurchScreensPlayer.zip
+          ls -la dist
+
+      - name: Publish to the rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: mac-latest
+        run: |
+          SHORT="${GITHUB_SHA::7}"
+          SUBJECT="$(git log -1 --format=%s)"
+          cat > notes.md <<EOF
+          Rolling build of the Mac player from \`main\`. It is replaced on every push that changes \`clients/mac\`.
+
+          | | |
+          |---|---|
+          | Commit | [\`${SHORT}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}) ${SUBJECT} |
+          | Build | #${GITHUB_RUN_NUMBER} (version 0.0.${GITHUB_RUN_NUMBER}) |
+          | Built | $(date -u +'%Y-%m-%d %H:%M UTC') |
+
+          **Install:** open \`ChurchScreensPlayer.dmg\` and drag the app to Applications. The build is not notarized, so on first launch right-click the app and choose Open. NDI output needs the free NDI Tools from ndi.video; full-screen display output works without it.
+          EOF
+          # Move the tag to this commit, then create the release or refresh the existing one.
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$TAG"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Mac player (latest main)" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" --title "Mac player (latest main)" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
+          fi
+          gh release upload "$TAG" clients/mac/dist/ChurchScreensPlayer.dmg clients/mac/dist/ChurchScreensPlayer.zip --clobber

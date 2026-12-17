@@ -131,6 +131,13 @@ async function processImage(ctx: Ctx, asset: AssetDoc) {
       ? await pipeline.png({ compressionLevel: 9, palette: true, quality: 90 }).toBuffer({ resolveWithObject: true })
       : await pipeline.jpeg({ quality: ctx.cfg.IMAGE_JPEG_QUALITY, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer({ resolveWithObject: true });
     await addRendition(ctx, asset, out.data, 'playback', alpha ? 'image/png' : 'image/jpeg', alpha ? '.png' : '.jpg', { width: out.info.width, height: out.info.height });
+    // Anything larger than HD also gets a 1920x1080 variant for screens that can't use the big one.
+    if (out.info.width > 1920 || out.info.height > 1080) {
+      let hp = base().resize({ width: 1920, height: 1080, fit: 'inside', withoutEnlargement: true });
+      if (!alpha) hp = hp.flatten({ background: '#000000' });
+      const hd = alpha ? await hp.png({ compressionLevel: 9, palette: true, quality: 90 }).toBuffer({ resolveWithObject: true }) : await hp.jpeg({ quality: ctx.cfg.IMAGE_JPEG_QUALITY, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer({ resolveWithObject: true });
+      await addRendition(ctx, asset, hd.data, 'playback', alpha ? 'image/png' : 'image/jpeg', alpha ? '.png' : '.jpg', { width: hd.info.width, height: hd.info.height, variant: 'hd' });
+    }
     const poster = await base().resize({ width: 960, withoutEnlargement: true }).jpeg({ quality: 78, mozjpeg: true }).toBuffer({ resolveWithObject: true });
     await addRendition(ctx, asset, poster.data, 'poster', 'image/jpeg', '.jpg', { width: poster.info.width, height: poster.info.height });
     await ctx.d.c.assets.updateOne({ _id: asset._id }, { $set: { meta: { width: meta.width, height: meta.height, hasAlpha: alpha } } });

@@ -70,6 +70,22 @@ describe.skipIf(!reachable)('server API', () => {
     throw new Error('asset never became ready');
   });
 
+  it('makes a 1920x1080 hd variant for images larger than HD', async () => {
+    const png = await sharp({ create: { width: 2880, height: 1620, channels: 3, background: '#123456' } }).png().toBuffer();
+    const meta = `filename ${Buffer.from('big.png').toString('base64')},filetype ${Buffer.from('image/png').toString('base64')}`;
+    const create = await call('POST', '/api/v1/uploads', undefined, { 'tus-resumable': '1.0.0', 'upload-length': String(png.length), 'upload-metadata': meta });
+    const patch = await call('PATCH', create.headers.location as string, png, { 'tus-resumable': '1.0.0', 'upload-offset': '0', 'content-type': 'application/offset+octet-stream' });
+    const id = patch.headers['upload-asset-id'] as string;
+    for (let i = 0; i < 40; i++) { const a = (await call('GET', `/api/v1/assets/${id}`)).json(); if (a.status === 'ready') break; await new Promise((r) => setTimeout(r, 250)); }
+    const rs = (await call('GET', `/api/v1/assets/${id}/renditions`)).json();
+    const pb = rs.filter((r: any) => r.kind === 'playback');
+    expect(pb.find((r: any) => !r.variant).width).toBe(2880);
+    expect(pb.find((r: any) => r.variant === 'hd')).toMatchObject({ width: 1920, height: 1080 });
+    // the small image from the first test has no hd variant
+    const small = (await call('GET', `/api/v1/assets/${assetId}/renditions`)).json();
+    expect(small.some((r: any) => r.variant === 'hd')).toBe(false);
+  });
+
   it('creates, publishes and lists a slide and a playlist', async () => {
     const s = await call('POST', '/api/v1/slides', { assetId, title: 'Welcome', tags: ['lobby'] }); expect(s.statusCode).toBe(201);
     slideId = s.json().id; expect(s.json().status).toBe('draft');

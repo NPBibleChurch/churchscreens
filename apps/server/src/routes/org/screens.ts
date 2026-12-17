@@ -10,6 +10,7 @@ import { ser } from '../../db.js';
 import { audit } from '../../audit.js';
 import { normalizeCode, formatCode } from '../../security.js';
 import { IdParam, changed, getOwned, toOid } from './util.js';
+import { assetJson } from './assets.js';
 
 const ONLINE_MS = 90_000;
 
@@ -142,6 +143,38 @@ export async function screenRoutes(app: FastifyInstance, ctx: Ctx) {
     return { ok: true, id: String(doc._id) };
   });
 
+  // Preview: what this screen would show at `at`, with the media a browser needs to draw it.
+  r.get('/screens/:id/preview', { preHandler: any, schema: { params: IdParam, querystring: z.object({ at: z.string().optional() }) } }, async (req) => {
+    const oa = req.oa!; const s = await getOwned(ctx.d.c.screens, req.params.id, oa, 'That screen');
+    if (!canSee(oa, s.locationId)) throw forbidden();
+    const at = req.query.at ? Date.parse(req.query.at) : Date.now();
+    if (isNaN(at)) throw bad('That time is not valid.');
+    const compiled = await ctx.timelines.getCompiled(s);
+    const segs = compiled.timeline.segments as any[];
+    const seg = segmentAt(compiled.timeline, at);
+    const horizonEnd = segs.length ? segs[segs.length - 1].to : null;
+    let segment: any = null;
+    if (seg) {
+      const ids = [...new Set(seg.sequence.map((e) => e.slideId))];
+      const slides = await ctx.d.c.slides.find({ _id: { $in: ids.map((i) => toOid(i)) }, orgId: oa.org._id }).toArray();
+      const assets = await ctx.d.c.assets.find({ _id: { $in: slides.map((x) => toOid(x.assetId)) } }).toArray();
+      const rends = await ctx.d.c.renditions.find({ assetId: { $in: assets.map((x) => x._id) } }).toArray();
+      let t = 0;
+      segment = {
+        from: seg.from, to: seg.to, level: seg.level, blockName: (seg as any).blockName ?? null, playlistName: seg.playlistName ?? null, loopSec: seg.loopSec, streamTakeover: seg.streamTakeover ?? null,
+        sequence: seg.sequence.map((e) => {
+          const sl = slides.find((x) => String(x._id) === e.slideId); const a = assets.find((x) => String(x._id) === sl?.assetId);
+          const j = a ? assetJson(ctx, a, rends.filter((r) => String(r.assetId) === String(a._id))) : null;
+          const out = { slideId: e.slideId, title: e.title, durationSec: e.durationSec, startSec: t, fit: sl?.fit ?? 'cover', kind: a?.type ?? 'image', mediaUrl: j?.previewUrl ?? null, posterUrl: j?.posterUrl ?? null };
+          t += e.durationSec; return out;
+        }),
+      };
+    }
+    // The answer holds until `validUntil` (the end of this segment, or the start of the next one when nothing is scheduled).
+    const nextStart = segs.map((g) => Date.parse(g.from)).filter((f) => f > at).sort((x, y) => x - y)[0];
+    const validUntil = seg ? seg.to : new Date(nextStart ?? (horizonEnd ? Date.parse(horizonEnd) : at + 3600_000)).toISOString();
+    return { screen: { id: String(s._id), name: s.name, resolution: s.resolution, frameRate: s.frameRate, audioEnabled: s.audioEnabled }, at: new Date(at).toISOString(), timezone: compiled.timeline.timezone, horizonEnd, validFrom: seg ? seg.from : new Date(at).toISOString(), validUntil, segment };
+  });
   r.get('/screens/:id/timeline', { preHandler: any, schema: { params: IdParam, querystring: z.object({ from: z.string().optional(), to: z.string().optional() }) } }, async (req) => {
     const s = await getOwned(ctx.d.c.screens, req.params.id, req.oa!, 'That screen');
     if (!canSee(req.oa!, s.locationId)) throw forbidden();

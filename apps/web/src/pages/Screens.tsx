@@ -113,7 +113,7 @@ function ScreenDialog({ screen: s, groups, onClose }: { screen: any; groups: any
     <>
       <Dialog open onClose={onClose} title={s.name} wide footer={admin ? <><Button variant="danger" onClick={del}>Delete</Button><span className="grow" /><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Save</Button></> : <Button onClick={onClose}>Close</Button>}>
         {err && <Banner tone="offline">{err}</Banner>}
-        <div className="flex flex-wrap items-center gap-3"><Badge tone={statusTone(s.status) as any} dot>{statusLabel(s.status)}</Badge><span className="caption text-faint">{s.client ?? 'No player connected'} · last seen {s.status === 'online' ? 'now' : s.lastSeenText}</span></div>
+        <div className="flex flex-wrap items-center gap-3"><Badge tone={statusTone(s.status) as any} dot>{statusLabel(s.status)}</Badge><Button size="sm" icon="play" href={`/screens/${s.id}/preview`}>Preview what it shows</Button><span className="caption text-faint">{s.client ?? 'No player connected'} · last seen {s.status === 'online' ? 'now' : s.lastSeenText}</span></div>
         {s.deviceId && (
           <dl className="grid gap-x-4 gap-y-1 rounded-md bg-sunk p-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
             {([['NDI output', h?.ndi === false ? 'Not sending' : h?.ndi ? 'Sending' : '—'], ['Frame rate', h?.fps ? `${h.fps} fps` : '—'], ['Thermal', h?.thermal ?? '—'], ['Cache', s.cache ? `${bytes(s.cache.usedBytes)} used` : '—'], ['Disk free', s.cache ? bytes(s.cache.freeBytes) : '—']] as [string, string][]).map(([k, v]) => (<div key={k}><dt className="caption text-faint">{k}</dt><dd className="body-strong m-0" style={{ textTransform: 'capitalize' }}>{v}</dd></div>))}

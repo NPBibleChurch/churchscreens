@@ -18,6 +18,7 @@ import { ScreensPage } from './pages/Screens';
 import { SettingsPage } from './pages/Settings';
 import { AccountPage } from './pages/Account';
 import { AdminPage } from './pages/Admin';
+import { ScreenPreviewPage } from './pages/ScreenPreview';
 
 /** Design-system links are plain <a href>; route same-origin clicks through the router. */
 function LinkInterceptor() {
@@ -98,6 +99,7 @@ function Gate() {
           <Route path="/playlists" element={<PlaylistsPage />} />
           <Route path="/schedule" element={<SchedulePage />} />
           <Route path="/screens" element={<ScreensPage />} />
+          <Route path="/screens/:id/preview" element={<ScreenPreviewPage />} />
           <Route path="/settings/*" element={<SettingsPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/settings/account" element={<Navigate to="/account" replace />} />

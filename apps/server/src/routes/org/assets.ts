@@ -17,6 +17,9 @@ import { IdParam, blobUrl, changed, getOwned, orgStorageBytes, toOid } from './u
 
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tif', '.tiff']);
 const VIDEO_EXT = new Set(['.mp4', '.m4v', '.mov', '.webm', '.mkv']);
+/** Image formats we accept, keyed by what sharp actually detects in the file (not the name or the client's MIME). SVG is deliberately absent: it can carry script. */
+const IMAGE_MIME: Record<string, string> = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', tiff: 'image/tiff', heif: 'image/avif' };
+const VIDEO_MIME: Record<string, string> = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska' };
 
 export function assetJson(ctx: Ctx, a: AssetDoc, rends: RenditionDoc[] = []) {
   const poster = rends.find((r) => r.kind === 'poster');
@@ -54,18 +57,25 @@ export async function createAssetFromFile(ctx: Ctx, oa: OrgAuth, f: { tmpPath: s
   else if (VIDEO_EXT.has(ext) || f.mime?.startsWith('video/')) type = 'video';
   else throw new HttpError(415, 'That file type is not supported. Upload a JPG, PNG, WebP, GIF, or an MP4, MOV or WebM video.', 'unsupported');
   const meta: AssetDoc['meta'] = {};
+  let mime = 'application/octet-stream';
   try {
-    if (type === 'image') { const m = await probeImage(f.tmpPath); Object.assign(meta, { width: m.width, height: m.height, hasAlpha: m.hasAlpha }); }
-    else { const p = await probeVideo(ctx, f.tmpPath); Object.assign(meta, { width: p.width, height: p.height, durationSec: p.durationSec, fps: p.fps, hasAudio: p.hasAudio, codec: p.codec }); }
+    if (type === 'image') {
+      const m = await probeImage(f.tmpPath);
+      const known = IMAGE_MIME[String(m.format)];
+      if (!known) throw new Error('That image format is not supported. Use JPG, PNG, WebP, GIF or AVIF.');
+      mime = known;
+      Object.assign(meta, { width: m.width, height: m.height, hasAlpha: m.hasAlpha });
+    }
+    else { const p = await probeVideo(ctx, f.tmpPath); mime = VIDEO_MIME[ext] ?? 'video/mp4'; Object.assign(meta, { width: p.width, height: p.height, durationSec: p.durationSec, fps: p.fps, hasAudio: p.hasAudio, codec: p.codec }); }
   } catch (e: any) { throw new HttpError(422, String(e?.message ?? 'That file could not be read.') + ' Try exporting it again from the app that made it.', 'undecodable'); }
   const stored = await ctx.storage.putFile(f.tmpPath, ext);
   const now = new Date();
   const asset: AssetDoc = {
-    _id: new ObjectId(), orgId: oa.org._id, type, name: (f.name || path.basename(f.filename, ext)).slice(0, 120), source: { blobKey: stored.blobKey, sha256: stored.sha256, filename: f.filename, mime: f.mime, bytes: stored.bytes },
+    _id: new ObjectId(), orgId: oa.org._id, type, name: (f.name || path.basename(f.filename, ext)).slice(0, 120), source: { blobKey: stored.blobKey, sha256: stored.sha256, filename: f.filename, mime, bytes: stored.bytes },
     meta, status: 'processing', progress: 0, error: null, tags: f.tags ?? [], createdBy: new ObjectId(oa.actor.userId), createdAt: now, updatedAt: now,
   };
   await ctx.d.c.assets.insertOne(asset);
-  await ctx.d.c.renditions.insertOne({ _id: new ObjectId(), orgId: oa.org._id, assetId: asset._id, kind: 'original', blobKey: stored.blobKey, sha256: stored.sha256, bytes: stored.bytes, mime: f.mime ?? 'application/octet-stream', width: meta.width, height: meta.height, status: 'ready', createdAt: now });
+  await ctx.d.c.renditions.insertOne({ _id: new ObjectId(), orgId: oa.org._id, assetId: asset._id, kind: 'original', blobKey: stored.blobKey, sha256: stored.sha256, bytes: stored.bytes, mime, width: meta.width, height: meta.height, status: 'ready', createdAt: now });
   await audit(ctx, oa.org._id, oa.actor, 'asset.upload', { type: 'asset', id: String(asset._id), name: asset.name });
   await ctx.jobs.enqueueProcess(String(asset._id));
   void ctx.events.publish({ type: 'asset.created', orgId: String(oa.org._id), assetId: String(asset._id) });

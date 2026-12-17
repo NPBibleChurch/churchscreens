@@ -32,14 +32,20 @@ export async function deviceAuth(ctx: Ctx, req: FastifyRequest): Promise<DeviceA
   return { device, screen };
 }
 
+/** Content types /blob may serve inline. Anything else (including client-declared svg/html) is sent as an opaque download. */
+const SAFE_BLOB_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/tiff', 'video/mp4', 'video/quicktime', 'video/webm', 'video/x-matroska', 'audio/mp4', 'audio/aac']);
+
 export async function serveBlob(ctx: Ctx, req: FastifyRequest, reply: FastifyReply, sha256: string) {
   const rend = await ctx.d.c.renditions.findOne({ sha256, status: 'ready' });
   if (!rend) throw new HttpError(404, 'File not found.', 'not_found');
-  const url = await ctx.storage.signedUrl(rend.blobKey, 300, rend.mime);
+  const safe = SAFE_BLOB_MIME.has(rend.mime);
+  const mime = safe ? rend.mime : 'application/octet-stream';
+  const url = await ctx.storage.signedUrl(rend.blobKey, 300, mime);
   if (url) return reply.redirect(url, 302);
   const st = await ctx.storage.stat(rend.blobKey);
   if (!st) throw new HttpError(404, 'File not found.', 'not_found');
-  reply.header('Content-Type', rend.mime).header('Accept-Ranges', 'bytes').header('ETag', `"${sha256}"`).header('Cache-Control', 'private, max-age=31536000, immutable');
+  reply.header('Content-Type', mime).header('X-Content-Type-Options', 'nosniff').header('Content-Security-Policy', "default-src 'none'; sandbox").header('Accept-Ranges', 'bytes').header('ETag', `"${sha256}"`).header('Cache-Control', 'private, max-age=31536000, immutable');
+  if (!safe && !reply.getHeader('Content-Disposition')) reply.header('Content-Disposition', 'attachment');
   if (req.headers['if-none-match'] === `"${sha256}"`) return reply.code(304).send();
   const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
   if (range && (range[1] || range[2])) {

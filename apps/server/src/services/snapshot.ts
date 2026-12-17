@@ -5,13 +5,51 @@ import type { Ctx } from '../context.js';
 import type { AssetDoc, RenditionDoc } from '../db.js';
 import { ObjectId } from 'mongodb';
 
-function isPrivateIp(ip: string): boolean {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+function isPrivateV4(a: number, b: number, c: number): boolean {
+  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+    || (a === 192 && b === 0 && c <= 2) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113) || a >= 224;
+}
+
+/** Expands an IPv6 literal (with optional "::", embedded dotted IPv4, or zone id) into eight 16-bit groups. */
+function v6Groups(input: string): number[] | null {
+  let ip = input.split('%')[0].toLowerCase();
+  let tail: number[] | null = null;
+  const m = /^(.*:)(\d+\.\d+\.\d+\.\d+)$/.exec(ip);
+  if (m) {
+    const p = m[2].split('.').map(Number);
+    if (p.some((n) => !(n >= 0 && n <= 255))) return null;
+    tail = [(p[0] << 8) | p[1], (p[2] << 8) | p[3]]; ip = m[1] + '0:0';
   }
-  const l = ip.toLowerCase();
-  return l === '::1' || l === '::' || l.startsWith('fc') || l.startsWith('fd') || l.startsWith('fe80') || l.startsWith('::ffff:127.') || l.startsWith('::ffff:10.') || l.startsWith('::ffff:192.168.');
+  const halves = ip.split('::');
+  if (halves.length > 2) return null;
+  const parts = (h: string) => (h === '' ? [] : h.split(':'));
+  const head = parts(halves[0]); const rest = halves.length === 2 ? parts(halves[1]) : [];
+  const fill = 8 - head.length - rest.length;
+  if (halves.length === 2 ? fill < 1 : fill !== 0) return null;
+  const hex = [...head, ...Array(halves.length === 2 ? fill : 0).fill('0'), ...rest];
+  if (!hex.every((h) => /^[0-9a-f]{1,4}$/.test(h))) return null;
+  const g = hex.map((h) => parseInt(h, 16));
+  if (tail) { g[6] = tail[0]; g[7] = tail[1]; }
+  return g;
+}
+
+/** True for anything that is not a plain public unicast address. IPv6 forms that carry an IPv4 address (mapped, compatible, NAT64, 6to4, Teredo) are judged by the address inside. Unparseable input counts as private. */
+export function isPrivateIp(ip: string): boolean {
+  if (net.isIPv4(ip)) { const [a, b, c] = ip.split('.').map(Number); return isPrivateV4(a, b, c); }
+  const g = v6Groups(ip);
+  if (!g) return true;
+  const v4 = (hi: number, lo: number) => isPrivateV4(hi >> 8, hi & 255, lo >> 8);
+  if (g.slice(0, 5).every((x) => x === 0)) {
+    if (g[5] === 0xffff) return v4(g[6], g[7]);                    // ::ffff:a.b.c.d (IPv4-mapped)
+    if (g[5] === 0) return g[6] === 0 && g[7] <= 1 ? true : v4(g[6], g[7]);   // ::, ::1, and deprecated IPv4-compatible
+  }
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return v4(g[6], g[7]);   // 64:ff9b::/96 NAT64
+  if (g[0] === 0x2002) return v4(g[1], g[2]);                      // 6to4
+  if (g[0] === 0x2001 && g[1] === 0) return true;                  // Teredo
+  if ((g[0] & 0xfe00) === 0xfc00) return true;                     // fc00::/7 unique local
+  if ((g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xffc0) === 0xfec0) return true;   // link-local, site-local
+  if ((g[0] & 0xff00) === 0xff00) return true;                     // multicast
+  return false;
 }
 
 /** Egress guard: only public http(s) hosts. The capture container should also be firewalled to the same rule. */

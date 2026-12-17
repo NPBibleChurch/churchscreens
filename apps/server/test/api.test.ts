@@ -86,6 +86,38 @@ describe.skipIf(!reachable)('server API', () => {
     expect(small.some((r: any) => r.variant === 'hd')).toBe(false);
   });
 
+  async function tusUpload(bytes: Buffer, filename: string, filetype: string) {
+    const meta = `filename ${Buffer.from(filename).toString('base64')},filetype ${Buffer.from(filetype).toString('base64')}`;
+    const create = await call('POST', '/api/v1/uploads', undefined, { 'tus-resumable': '1.0.0', 'upload-length': String(bytes.length), 'upload-metadata': meta });
+    return call('PATCH', create.headers.location as string, bytes, { 'tus-resumable': '1.0.0', 'upload-offset': '0', 'content-type': 'application/offset+octet-stream' });
+  }
+
+  it('rejects SVG uploads and never stores a client-declared content type', async () => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script></svg>');
+    const res = await tusUpload(svg, 'evil.png', 'image/svg+xml');
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    // A real PNG declared as text/html is stored with the sniffed type, so /blob serves it as image/png.
+    const png = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#abcdef' } }).png().toBuffer();
+    const ok = await tusUpload(png, 'pic.png', 'text/html');
+    const id = ok.headers['upload-asset-id'] as string;
+    const orig = (await call('GET', `/api/v1/assets/${id}/renditions`)).json().find((r: any) => r.kind === 'original');
+    expect(orig.mime).toBe('image/png');
+  });
+
+  it('serves blobs with nosniff and a sandbox CSP, and as a download when the type is not on the allowlist', async () => {
+    const rs = (await call('GET', `/api/v1/assets/${assetId}/renditions`)).json();
+    const r = rs.find((x: any) => x.kind === 'original');
+    const res = await app.inject({ method: 'GET', url: r.url });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(String(res.headers['content-security-policy'])).toContain('sandbox');
+    // Simulate a row stored before this fix with a dangerous declared type.
+    await ctx.d.c.renditions.updateOne({ sha256: r.sha256 }, { $set: { mime: 'text/html' } });
+    const bad = await app.inject({ method: 'GET', url: r.url });
+    expect(bad.headers['content-type']).toContain('application/octet-stream');
+    expect(String(bad.headers['content-disposition'])).toContain('attachment');
+  });
+
   it('creates, publishes and lists a slide and a playlist', async () => {
     const s = await call('POST', '/api/v1/slides', { assetId, title: 'Welcome', tags: ['lobby'] }); expect(s.statusCode).toBe(201);
     slideId = s.json().id; expect(s.json().status).toBe('draft');

@@ -99,11 +99,14 @@ export function ErrorNote({ error }: { error: unknown }) {
 // ---------- dialog ----------
 export function Dialog({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
   const ref = React.useRef<HTMLDivElement>(null);
+  // Keep the latest onClose in a ref: callers pass inline arrows, and depending on it would re-run the effect (and steal focus) on every render.
+  const closeRef = React.useRef(onClose);
+  closeRef.current = onClose;
   React.useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); }
       if (e.key === 'Tab' && ref.current) {
         const f = ref.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])');
         if (!f.length) return;
@@ -115,7 +118,7 @@ export function Dialog({ open, onClose, title, children, footer, wide }: { open:
     document.addEventListener('keydown', onKey);
     const t = setTimeout(() => ref.current?.querySelector<HTMLElement>('input,textarea,select')?.focus() ?? ref.current?.focus(), 30);
     return () => { document.removeEventListener('keydown', onKey); clearTimeout(t); prev?.focus?.(); };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-10" style={{ background: 'rgba(8, 20, 16, 0.55)' }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>

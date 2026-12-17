@@ -128,7 +128,7 @@ function ScreenDialog({ screen: s, groups, onClose }: { screen: any; groups: any
               <Select label="Frame rate" value={f.fps} onChange={(e) => setF({ ...f, fps: e.target.value })} options={[{ value: '30', label: '30 fps' }, { value: '60', label: '60 fps' }]} />
               {(locations.data?.length ?? 0) > 0 && <Select label="Location" value={f.loc} onChange={(e) => setF({ ...f, loc: e.target.value })} options={[{ value: '', label: 'No location' }, ...(locations.data ?? []).map((l) => ({ value: l.id, label: l.name }))]} />}
             </div>
-            <Switch label="Send audio over NDI" description="Video-only by default. Turn on to include this screen’s sound in its output." checked={f.audio} onChange={(v) => setF({ ...f, audio: v })} />
+            <Switch label="Send audio" description="Video-only by default. Turn on to include this screen’s sound in its output." checked={f.audio} onChange={(v) => setF({ ...f, audio: v })} />
             {groups.length > 0 && <fieldset className="m-0 border-0 p-0"><legend className="body-strong mb-2">Groups</legend><div className="flex flex-wrap gap-3">{groups.map((g) => <label key={g.id} className="body inline-flex items-center gap-2"><input type="checkbox" style={{ accentColor: 'var(--pine)' }} checked={f.gids.includes(g.id)} onChange={(e) => setF({ ...f, gids: e.target.checked ? [...f.gids, g.id] : f.gids.filter((x) => x !== g.id) })} />{g.name}</label>)}</div></fieldset>}
             {s.deviceId && (
               <div className="flex flex-col gap-2"><span className="body-strong">Remote controls</span>

@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const p = await (await b.newContext({ viewport:{width:1280,height:900} })).newPage();
+await p.goto('http://localhost:8080/login');
+await p.getByLabel(/email/i).fill('noah@demo.churchscreens.test');
+await p.getByLabel(/password/i).fill('demo-password-123');
+await p.getByRole('button',{name:/sign in/i}).first().click();
+await p.waitForURL((u) => !u.pathname.includes('login'));
+await p.goto('http://localhost:8080/settings/members');
+await p.getByRole('button',{name:'Invite someone'}).click();
+const email = p.getByLabel('Email'); await email.click();
+await p.keyboard.type('new.person@example.com', { delay: 40 });
+console.log('value:', await email.inputValue(), '| focused:', await email.evaluate((e) => document.activeElement === e));
+await b.close();

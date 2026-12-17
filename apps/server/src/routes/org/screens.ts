@@ -31,7 +31,7 @@ export async function screenJson(ctx: Ctx, s: ScreenDoc, opts: { locations?: Loc
       live = !!seg.streamTakeover;
     }
   }
-  const clientLabel = device ? `${device.platform === 'macos' ? 'Mac player · NDI' : device.platform}${device.agentVersion ? ` ${device.agentVersion}` : ''}` : null;
+  const clientLabel = device ? `${device.platform === 'macos' ? 'Mac player' : device.platform}${device.agentVersion ? ` ${device.agentVersion}` : ''}` : null;
   return {
     id: String(s._id), name: s.name, locationId: s.locationId ?? null, locationName: loc?.name ?? null, groupIds: s.groupIds, resolution: s.resolution, frameRate: s.frameRate, audioEnabled: s.audioEnabled,
     defaultPlaylistId: s.defaultPlaylistId ?? null, status, lastSeen: s.lastSeen?.toISOString() ?? null, lastSeenText: status === 'unpaired' ? '—' : relativeTime(s.lastSeen, now.getTime()),

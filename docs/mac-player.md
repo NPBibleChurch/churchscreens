@@ -1,23 +1,31 @@
 # ChurchScreens Player for Mac
 
-A menu-bar app that plays a screen's schedule and publishes it as an **NDI** video source named `CHURCHSCREENS (<screen name>)`. It runs on the ProPresenter Mac or any Mac on the same network. Audio is off by default; turn it on per screen in the admin UI to send slide-video audio over NDI as 48 kHz stereo.
+A menu-bar app that plays a screen's schedule and sends the picture to one or both of these outputs:
+
+* **NDI**: a video source named `CHURCHSCREENS (<screen name>)` that any NDI receiver (ProPresenter, vMix, OBS, a hardware decoder) can pick up. On by default.
+* **Full-screen display**: a borderless window that fills a connected display (an HDMI or DisplayPort TV, a projector). Off by default; turn it on in the popover and choose the display, or leave it on Automatic to use the first display that isn't the one with your menu bar.
+
+Both can run at the same time. Audio is off by default; turn it on per screen in the admin UI to send slide-video audio over NDI as 48 kHz stereo (the full-screen display is silent).
 
 ## Install
 
-1. Install the free **NDI Tools** from [ndi.video](https://ndi.video/tools/) (the player loads NDI's runtime from there; it can't ship it).
+1. For the NDI output, install the free **NDI Tools** from [ndi.video](https://ndi.video/tools/) (the player loads NDI's runtime from there; it can't ship it). The full-screen display output doesn't need it.
 2. Open `ChurchScreensPlayer-<version>.dmg`, drag the app to Applications, launch it. First launch of an unsigned build: right-click → Open.
-3. Click the menu-bar icon, enter your server address, and click Connect. The popover (and the NDI output) shows a pairing code.
+3. Click the menu-bar icon, enter your server address, and click Connect. The popover (and every enabled output) shows a pairing code.
 4. In the admin UI: **Screens → Pair a screen**, enter the code, name the screen.
 
 The player keeps a SHA-256-verified cache in `~/Library/Application Support/ChurchScreens`, so it keeps playing through network loss and restarts. Tick **Launch at login** in the popover.
 
-## ProPresenter
+## Using NDI with ProPresenter
 
 1. Add the NDI source as a live video input in ProPresenter (Video Inputs → NDI → `CHURCHSCREENS (Lobby)`).
 2. Put that input on the announcements screen's look. ProPresenter's own audio (the Spotify pre-service music) is unchanged.
 3. Consider a fallback announcement slide in ProPresenter for a missing input. The server alerts when a screen's heartbeat stops during a scheduled block.
 
 ## Troubleshooting
+
+* **Full-screen display is on but nothing shows**: the chosen display isn't connected (the popover says so). Plug it in, or pick **Automatic**. The window follows displays being connected and disconnected.
+* **The window covers the Dock or my menu bar**: on the display that has the menu bar the window sits below it, so the menu stays reachable. For signage, a dedicated second display is the cleaner setup.
 
 * **"NDI not available"**: NDI Tools isn't installed, or isn't in `/usr/local/lib`, `/Library/NDI SDK for Apple`, or an NDI app's `Frameworks` folder. Set `CHURCHSCREENS_NDI_LIB=/path/to/libndi.dylib` to point at it.
 * **Source not visible from another Mac**: allow the app on the local network (System Settings → Privacy → Local Network) and make sure both Macs are on the same subnet/VLAN. NDI uses mDNS.

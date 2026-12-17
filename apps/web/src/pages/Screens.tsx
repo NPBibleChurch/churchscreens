@@ -8,6 +8,8 @@ import { useOrgQuery, useSession } from '../lib/session';
 import { bytes } from '../ui';
 
 const RES = [{ value: '1280x720', label: '1280 × 720 (HD)' }, { value: '1920x1080', label: '1920 × 1080 (Full HD)' }, { value: '3840x2160', label: '3840 × 2160 (4K)' }];
+/** What the player is sending to: older players only report `ndi`. */
+const outputsLabel = (h: any): string | null => (h?.outputs ? String(h.outputs) : h?.ndi ? 'NDI' : null);
 const statusTone = (s: string) => (s === 'online' ? 'live' : s === 'unpaired' ? 'pending' : 'offline');
 const statusLabel = (s: string) => (s === 'online' ? 'Online' : s === 'unpaired' ? 'Not paired' : 'Offline');
 
@@ -42,7 +44,7 @@ export function ScreensPage() {
               <dl className="grid gap-x-3 gap-y-1" style={{ gridTemplateColumns: '88px minmax(0,1fr)' }}>
                 <dt className="caption text-faint">Now playing</dt><dd className="body m-0 truncate">{s.nowPlaying ?? '—'}</dd>
                 <dt className="caption text-faint">Playlist</dt><dd className="body m-0 truncate text-muted">{s.playlist ?? 'None scheduled'}</dd>
-                <dt className="caption text-faint">NDI source</dt><dd className="mono m-0 truncate text-muted" style={{ fontSize: 12 }}>{s.ndiName}</dd>
+                <dt className="caption text-faint">Output</dt><dd className="body m-0 truncate text-muted">{outputsLabel(s.health) ?? '—'}</dd>
                 <dt className="caption text-faint">Last seen</dt><dd className="body m-0 text-muted">{s.status === 'online' ? 'now' : s.lastSeenText}</dd>
               </dl>
             </button>
@@ -116,7 +118,7 @@ function ScreenDialog({ screen: s, groups, onClose }: { screen: any; groups: any
         <div className="flex flex-wrap items-center gap-3"><Badge tone={statusTone(s.status) as any} dot>{statusLabel(s.status)}</Badge><Button size="sm" icon="play" href={`/screens/${s.id}/preview`}>Preview what it shows</Button><span className="caption text-faint">{s.client ?? 'No player connected'} · last seen {s.status === 'online' ? 'now' : s.lastSeenText}</span></div>
         {s.deviceId && (
           <dl className="grid gap-x-4 gap-y-1 rounded-md bg-sunk p-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
-            {([['NDI output', h?.ndi === false ? 'Not sending' : h?.ndi ? 'Sending' : '—'], ['Frame rate', h?.fps ? `${h.fps} fps` : '—'], ['Thermal', h?.thermal ?? '—'], ['Cache', s.cache ? `${bytes(s.cache.usedBytes)} used` : '—'], ['Disk free', s.cache ? bytes(s.cache.freeBytes) : '—']] as [string, string][]).map(([k, v]) => (<div key={k}><dt className="caption text-faint">{k}</dt><dd className="body-strong m-0" style={{ textTransform: 'capitalize' }}>{v}</dd></div>))}
+            {([['Output', outputsLabel(h) ?? '—'], ['Frame rate', h?.fps ? `${h.fps} fps` : '—'], ['Thermal', h?.thermal ?? '—'], ['Cache', s.cache ? `${bytes(s.cache.usedBytes)} used` : '—'], ['Disk free', s.cache ? bytes(s.cache.freeBytes) : '—']] as [string, string][]).map(([k, v]) => (<div key={k}><dt className="caption text-faint">{k}</dt><dd className="body-strong m-0" style={{ textTransform: 'capitalize' }}>{v}</dd></div>))}
           </dl>
         )}
         {admin ? (

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar, Logo, NavItem, SegmentedControl } from './ds';
+import { Avatar, Logo, NavItem } from './ds';
 import { Ico } from './ui';
 import { api, oapi } from './lib/api';
 import { useLiveUpdates, useSession, useTheme, queryClient } from './lib/session';
@@ -15,13 +15,12 @@ const NAV: { id: string; label: string; icon: any; to: string }[] = [
   { id: 'media', label: 'Media', icon: 'media', to: '/media' },
   { id: 'settings', label: 'Settings', icon: 'settings', to: '/settings' },
 ];
-const THEME_LABEL = { system: 'System', light: 'Light', dark: 'Dark' } as const;
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { me, org, role, can, setOrgSlug } = useSession();
   const loc = useLocation();
   const nav = useNavigate();
-  const [pref, setPref] = useTheme(me.user!.theme);
+  useTheme(me.user!.theme); // applies the saved theme app-wide; it is changed on the Your account page
   const counts = useQuery({ queryKey: ['o', org?.id, 'slide-counts'], queryFn: () => oapi.get('/slides?limit=1'), enabled: !!org && can('admin') });
   const active = NAV.find((n) => n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to))?.id;
   const logout = async () => { await api.post('/auth/logout'); queryClient.clear(); nav('/login'); window.location.reload(); };
@@ -44,10 +43,6 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         {me.instanceAdmin && !me.mode.selfHosted && <NavItem label="Instance" icon="settings" href="/admin" active={loc.pathname === '/admin'} />}
       </nav>
       <div className="min-h-6 grow" />
-      <div className="flex flex-col gap-2 px-2">
-        <span className="overline text-faint">Theme</span>
-        <SegmentedControl label="Theme" options={['System', 'Light', 'Dark']} value={THEME_LABEL[pref]} onChange={(v) => setPref(v.toLowerCase() as any)} />
-      </div>
       <div className="flex items-center gap-3 border-t border-line px-2 pt-3">
         <Link to="/account" title="Your account" aria-label="Your account" className={`-mx-1 flex min-w-0 grow items-center gap-3 rounded-md px-1 py-1 hover:bg-sunk ${loc.pathname === '/account' ? 'bg-sunk' : ''}`}>
           <Avatar name={me.user!.name} />

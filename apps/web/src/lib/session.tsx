@@ -59,7 +59,9 @@ export function useTheme(saved?: ThemePref) {
     mq.addEventListener('change', h);
     return () => mq.removeEventListener('change', h);
   }, [pref]);
-  const set = React.useCallback((p: ThemePref) => { setPref(p); api.patch('/auth/me', { theme: p }).catch(() => {}); }, []);
+  // Keep every component that uses the hook in step (the sidebar applies the theme, the account page changes it).
+  React.useEffect(() => { const h = (e: Event) => setPref((e as CustomEvent<ThemePref>).detail); window.addEventListener('cs-theme-change', h); return () => window.removeEventListener('cs-theme-change', h); }, []);
+  const set = React.useCallback((p: ThemePref) => { setPref(p); window.dispatchEvent(new CustomEvent('cs-theme-change', { detail: p })); api.patch('/auth/me', { theme: p }).catch(() => {}); }, []);
   return [pref, set] as const;
 }
 

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Badge, Banner, Button, Card, SegmentedControl, Select, TextField } from '../ds';
 import { Dialog, ErrorNote, PageHeader, Spinner, useConfirm, useToast } from '../ui';
 import { api, errMsg, oapi } from '../lib/api';
-import { applyTheme, useSession, useTheme } from '../lib/session';
+import { useSession, useTheme } from '../lib/session';
 
 export function AccountPage() {
   const { me } = useSession();
@@ -27,9 +27,13 @@ export function AccountPage() {
         <div className="flex flex-col gap-4">
           <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} />
           <TextField label="Email" value={me.user!.email} disabled readOnly />
-          <span className="body-strong">Appearance</span>
-          <SegmentedControl label="Theme" options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={pref} onChange={(v) => { setPref(v as any); applyTheme(v as any); }} />
           <div><Button variant="primary" onClick={() => run(() => api.patch('/auth/me', { name }), 'Profile saved.')}>Save profile</Button></div>
+        </div>
+      </Card>
+      <Card title="Appearance">
+        <div className="flex flex-col gap-3">
+          <p className="body text-muted">Choose how ChurchScreens looks on this device. System follows your computer’s setting.</p>
+          <SegmentedControl label="Theme" options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={pref} onChange={(v) => setPref(v as any)} />
         </div>
       </Card>
       <Card title="Password">

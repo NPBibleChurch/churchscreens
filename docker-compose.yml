@@ -1,0 +1,37 @@
+# ChurchScreens: web + worker + MongoDB. Copy .env.example to .env, set SESSION_SECRET and PUBLIC_URL, then `docker compose up -d`.
+x-app: &app
+  image: ${CHURCHSCREENS_IMAGE:-ghcr.io/churchscreens/churchscreens:latest}
+  build: .
+  restart: unless-stopped
+  env_file: .env
+  volumes: [ "churchscreens-data:/data" ]
+  depends_on:
+    mongo: { condition: service_healthy }
+
+services:
+  web:
+    <<: *app
+    environment:
+      MONGO_URL: mongodb://mongo:27017/churchscreens
+      PORT: "8080"
+      ROLE: web
+    ports: [ "${PORT:-8080}:8080" ]
+  worker:
+    <<: *app
+    environment:
+      MONGO_URL: mongodb://mongo:27017/churchscreens
+      PORT: "8080"
+      ROLE: worker
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [ "mongo-data:/data/db" ]
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  churchscreens-data:
+  mongo-data:

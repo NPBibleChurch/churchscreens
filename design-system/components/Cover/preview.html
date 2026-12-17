@@ -1,0 +1,59 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ChurchScreens</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--ground); color:var(--ink); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; width:960px; height:288px; overflow:hidden; }
+  .band { position:absolute; top:0; left:0; width:960px; height:112px; }
+  .band svg { display:block; }
+  .pine { fill:var(--pine); }
+  .candle { fill:var(--candle); }
+  .plum { fill:var(--plum); }
+  .tint { fill:var(--pine-200); }
+  .deep { fill:var(--pine-800); }
+  .cut { fill:var(--ground); }
+  .lit { fill:var(--candle); }
+  .unlit { fill:var(--pine-800); }
+  .blk { rx:var(--radius-lg); }
+  .words { position:absolute; left:var(--space-6); bottom:var(--space-6); }
+  .name { margin:0; font-family:var(--font-display); font-size:64px; line-height:.95; font-weight:700; letter-spacing:-0.02em; color:var(--ink); }
+  .tag { margin:var(--space-2) 0 0 2px; font-size:14px; line-height:20px; color:var(--ink-muted); max-width:440px; }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="band" aria-hidden="true">
+<svg viewBox="0 0 960 112" width="960" height="112">
+<!--
+  blocks      pine 336×128 slab bled off the top (the brand, largest) · candle 112 · plum 88 · pine-200 tint 200 with a ground arch cut out · pine-800 104 bleeding off the right — one band, ≈40% of 960×288
+  arrangement top-band skeleton (the name has no space to break at and runs past 440px at 64px): a strip of unequal blocks, space-6 gutters, all bled off the top edge
+  pattern     literal motif, from "the brand is a lit window": eight arch windows (space-6+4 wide, pitch space-10) cut into the pine slab, three lit in candle, the rest pine-800
+  scales      gutters space-6; window pitch space-10; block corners radius-lg; arches are radius-arch half-rounds
+-->
+<rect class="pine blk" x="24" y="-16" width="336" height="128" rx="16"/>
+<path class="unlit" d="M48 88V46.0A14.0 14.0 0 0 1 76 46.0V88Z"/>
+<path class="lit" d="M88 88V46.0A14.0 14.0 0 0 1 116 46.0V88Z"/>
+<path class="unlit" d="M128 88V46.0A14.0 14.0 0 0 1 156 46.0V88Z"/>
+<path class="unlit" d="M168 88V46.0A14.0 14.0 0 0 1 196 46.0V88Z"/>
+<path class="lit" d="M208 88V46.0A14.0 14.0 0 0 1 236 46.0V88Z"/>
+<path class="lit" d="M248 88V46.0A14.0 14.0 0 0 1 276 46.0V88Z"/>
+<path class="unlit" d="M288 88V46.0A14.0 14.0 0 0 1 316 46.0V88Z"/>
+<path class="unlit" d="M328 88V46.0A14.0 14.0 0 0 1 356 46.0V88Z"/>
+<rect class="candle blk" x="384" y="-16" width="112" height="128" rx="16"/>
+<rect class="plum blk" x="520" y="-16" width="88" height="128" rx="16"/>
+<rect class="tint blk" x="632" y="-16" width="200" height="128" rx="16"/>
+<path class="cut" d="M692 112V64.0A40.0 40.0 0 0 1 772 64.0V112Z"/>
+<rect class="deep blk" x="856" y="-16" width="128" height="128" rx="16"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">ChurchScreens</h1>
+<p class="tag">Announcements on every screen, on time. A lit window in a quiet building.</p>
+</div>
+</div>
+</body>
+</html>

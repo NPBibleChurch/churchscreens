@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/churchscreens/tokens.css">
+<link rel="stylesheet" href="ds/churchscreens/components/bundle.css">
+<script src="ds/churchscreens/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div data-theme="{{theme}}" style="box-sizing: border-box; width: 100%; min-height: 100%; padding: var(--space-5) var(--space-3); display: flex; flex-direction: column; gap: var(--space-6); background: var(--surface); color: var(--ink); font-family: var(--font-sans)">
+  <div style="display: flex; flex-direction: column; gap: var(--space-1); padding: 0 var(--space-2)">
+    <x-import component-from-global-scope="ChurchScreens.Logo" size="{{logoSize}}"></x-import>
+    <span class="caption" style="color: var(--ink-faint); padding-left: 38px">New Palestine Bible Church</span>
+  </div>
+  <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px">
+    <sc-for list="{{nav}}" as="item" hint-placeholder-count="7">
+      <x-import component-from-global-scope="ChurchScreens.NavItem" label="{{item.label}}" icon="{{item.icon}}" href="{{item.href}}" active="{{item.active}}" count="{{item.count}}"></x-import>
+    </sc-for>
+  </nav>
+  <div style="flex-grow: 1; min-height: var(--space-6)"></div>
+  <div style="display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-2)">
+    <span class="overline" style="color: var(--ink-faint)">Theme</span>
+    <x-import component-from-global-scope="ChurchScreens.SegmentedControl" label="Theme" options="{{themes}}" value="{{themeLabel}}"></x-import>
+  </div>
+  <div style="display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-2) 0; border-top: 1px solid var(--line)">
+    <x-import component-from-global-scope="ChurchScreens.Avatar" name="Noah"></x-import>
+    <div style="display: flex; flex-direction: column">
+      <span class="body-strong">Noah</span>
+      <span class="caption" style="color: var(--ink-faint)">Owner</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["dashboard","slides","playlists","schedule","screens","media","settings"],"default":"dashboard"},"dark":{"editor":"boolean","default":false},"$preview":{"width":240,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = !!this.props.dark;
+    const active = this.props.active ?? 'dashboard';
+    const sfx = dark ? 'Dark' : '';
+    const pages = { dashboard: dark ? 'DashboardDark.dc.html' : 'Main.dc.html', slides: 'Slides' + sfx + '.dc.html', schedule: 'Schedule' + sfx + '.dc.html' };
+    const items = [
+      ['dashboard', 'Dashboard'], ['slides', 'Slides', 3], ['playlists', 'Playlists'], ['schedule', 'Schedule'],
+      ['screens', 'Screens'], ['media', 'Media'], ['settings', 'Settings']
+    ];
+    const nav = items.map(([id, label, count]) => ({ label, icon: id, href: pages[id] || '#', active: id === active, count: count || null }));
+    return { theme: dark ? 'dark' : 'light', nav, logoSize: 28, themes: ['System', 'Light', 'Dark'], themeLabel: dark ? 'Dark' : 'Light' };
+  }
+}
+</script>
+</body>
+</html>

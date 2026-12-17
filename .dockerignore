@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/dist
+.git
+clients
+docs
+mockups
+spec
+tools
+apps/server/data
+.env
+*.log

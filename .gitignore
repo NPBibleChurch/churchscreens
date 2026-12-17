@@ -1,0 +1,13 @@
+node_modules
+dist
+.build
+*.log
+.env
+data
+.DS_Store
+clients/mac/build
+clients/mac/.swiftpm
+shots
+.env.dev
+clients/mac/dist
+clients/mac/Resources/AppIcon.icns

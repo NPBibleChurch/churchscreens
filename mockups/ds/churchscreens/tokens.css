@@ -1,0 +1,130 @@
+/* ChurchScreens — generated from tokens.json */
+:root, [data-theme="light"] {
+  --ground: #F5F6F2;
+  --surface: #FFFFFF;
+  --surface-sunk: #ECEEE8;
+  --surface-raised: #FFFFFF;
+  --line: #DCE0D8;
+  --line-strong: #858F87;
+  --ink: #18211F;
+  --ink-muted: #4A5650;
+  --ink-faint: #5F6B64;
+  --pine: #1D5C4D;
+  --pine-hover: #174A3E;
+  --on-pine: #FFFFFF;
+  --pine-soft: #EAF3EF;
+  --pine-ink: #1D5C4D;
+  --candle: #E9A23B;
+  --on-candle: #18211F;
+  --candle-soft: #FDF5E6;
+  --candle-ink: #8A560B;
+  --plum: #6B3A5B;
+  --plum-soft: #F1E3EC;
+  --plum-ink: #6B3A5B;
+  --live: #1E7A46;
+  --live-soft: #E3F3EA;
+  --live-ink: #17663A;
+  --offline: #C4533E;
+  --offline-soft: #F8E1DC;
+  --offline-ink: #9C3726;
+  --focus: #2F7A64;
+  --pine-50: #EAF3EF;
+  --pine-100: #D3E7DF;
+  --pine-200: #A9CFBF;
+  --pine-300: #77B39C;
+  --pine-400: #4A957C;
+  --pine-500: #2F7A64;
+  --pine-600: #1D5C4D;
+  --pine-700: #174A3E;
+  --pine-800: #12382F;
+  --pine-900: #0C2620;
+  --candle-50: #FDF5E6;
+  --candle-100: #FAE6C1;
+  --candle-300: #F2C26E;
+  --candle-500: #E9A23B;
+  --candle-700: #A86A10;
+  --candle-900: #5E3A06;
+  --plum-100: #F1E3EC;
+  --plum-300: #DDB3CF;
+  --plum-500: #B57CA3;
+  --plum-700: #6B3A5B;
+  --plum-900: #3C1F33;
+  --sage-0: #FFFFFF;
+  --sage-50: #F5F6F2;
+  --sage-100: #ECEEE8;
+  --sage-200: #DCE0D8;
+  --sage-300: #C3C9BF;
+  --sage-400: #98A199;
+  --sage-500: #6E7A73;
+  --sage-600: #4A5650;
+  --sage-700: #3D4844;
+  --sage-800: #252F2B;
+  --sage-900: #161E1B;
+  --sage-950: #0F1513;
+  --shadow-1: 0 1px 2px rgba(24,33,31,0.06), 0 1px 1px rgba(24,33,31,0.04);
+  --shadow-2: 0 8px 24px rgba(24,33,31,0.10), 0 2px 6px rgba(24,33,31,0.06);
+  --shadow-glow: 0 0 0 4px rgba(233,162,59,0.28);
+}
+[data-theme="dark"] {
+  --ground: #0F1513;
+  --surface: #161E1B;
+  --surface-sunk: #121916;
+  --surface-raised: #1E2824;
+  --line: #2A3531;
+  --line-strong: #6A7872;
+  --ink: #E8EEEA;
+  --ink-muted: #A9B5AF;
+  --ink-faint: #8C9892;
+  --pine: #2F7A64;
+  --pine-hover: #276E5A;
+  --on-pine: #FFFFFF;
+  --pine-soft: rgba(74,149,124,0.16);
+  --pine-ink: #77B39C;
+  --candle: #E9A23B;
+  --on-candle: #18211F;
+  --candle-soft: rgba(233,162,59,0.16);
+  --candle-ink: #F2C26E;
+  --plum: #B57CA3;
+  --plum-soft: rgba(181,124,163,0.18);
+  --plum-ink: #DDB3CF;
+  --live: #4CC383;
+  --live-soft: rgba(76,195,131,0.15);
+  --live-ink: #7FD9A6;
+  --offline: #E07A65;
+  --offline-soft: rgba(224,122,101,0.16);
+  --offline-ink: #F0A595;
+  --focus: #F2C26E;
+  --shadow-1: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-2: 0 8px 24px rgba(0,0,0,0.55);
+  --shadow-glow: 0 0 0 4px rgba(233,162,59,0.30);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-arch: 999px;
+  --font-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+.display-xl { font-family: var(--font-display); font-size: 56px; line-height: 60px; font-weight: 700; letter-spacing: -0.02em; }
+.display-lg { font-family: var(--font-display); font-size: 36px; line-height: 42px; font-weight: 700; letter-spacing: -0.015em; }
+.heading-1 { font-family: var(--font-display); font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.01em; }
+.heading-2 { font-family: var(--font-display); font-size: 18px; line-height: 24px; font-weight: 650; }
+.body-lg { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; }
+.body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.body-strong { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; }
+.caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; }
+.overline { font-family: var(--font-sans); font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.mono { font-family: var(--font-mono); font-size: 13px; line-height: 20px; font-weight: 500; }

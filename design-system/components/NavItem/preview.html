@@ -1,0 +1,12 @@
+<!-- @dsCard group="Navigation" height=260 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>NavItem</title><style>.span2{grid-column:span 2}</style></head>
+<body>
+<div id="root" class="cs-row"></div>
+<script>
+  var C = window.ChurchScreens, R = window.React, h = R.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('nav',{'aria-label':'Main',style:{width:240,display:'flex',flexDirection:'column',gap:2,padding:12,background:'var(--surface)',border:'1px solid var(--line)',borderRadius:16}},h(C.NavItem,{icon:'dashboard',label:'Dashboard',active:true}),h(C.NavItem,{icon:'slides',label:'Slides',count:3}),h(C.NavItem,{icon:'playlists',label:'Playlists'}),h(C.NavItem,{icon:'schedule',label:'Schedule'}),h(C.NavItem,{icon:'screens',label:'Screens'})));
+</script>
+</body>
+</html>

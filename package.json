@@ -1,0 +1,14 @@
+{
+  "name": "churchscreens",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "dev:server": "pnpm --filter @churchscreens/server dev",
+    "dev:web": "pnpm --filter @churchscreens/web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

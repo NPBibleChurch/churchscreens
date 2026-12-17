@@ -1,0 +1,77 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-17T21:30:00Z"
+ },
+ "title": "ChurchScreens",
+ "namespace": "ChurchScreens",
+ "libraries": [
+  {
+   "name": "react",
+   "version": "18.3.1",
+   "global": "React",
+   "file": "components/lib/react.production.min.js"
+  },
+  {
+   "name": "react-dom",
+   "version": "18.3.1",
+   "global": "ReactDOM",
+   "file": "components/lib/react-dom.production.min.js"
+  }
+ ],
+ "sections": {},
+ "groups": [
+  "Logos"
+ ],
+ "assetGroups": {
+  "Logos": {
+   "name": "Logos",
+   "tile": "m",
+   "order": [
+    "churchscreens-mark.svg",
+    "churchscreens-lockup.svg",
+    "churchscreens-app-icon.svg",
+    "churchscreens-mark-reversed.svg"
+   ],
+   "files": {
+    "churchscreens-mark.svg": {
+     "name": "churchscreens-mark.svg",
+     "blob": "33dcaf996f6794732a11c87b10b5c4e9",
+     "size": 215,
+     "type": "image/svg+xml"
+    },
+    "churchscreens-lockup.svg": {
+     "name": "churchscreens-lockup.svg",
+     "blob": "d37d82ffd7749459203c7cdaac57d18d",
+     "size": 397,
+     "type": "image/svg+xml"
+    },
+    "churchscreens-app-icon.svg": {
+     "name": "churchscreens-app-icon.svg",
+     "blob": "0b086d54016461d4f597bd29a38fc0eb",
+     "size": 281,
+     "type": "image/svg+xml"
+    },
+    "churchscreens-mark-reversed.svg": {
+     "name": "churchscreens-mark-reversed.svg",
+     "blob": "dade27abd9e0a32e56dc46cb9012c4e9",
+     "size": 215,
+     "type": "image/svg+xml"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Noah",
+  "at": "2026-12-17T22:00:00Z",
+  "via": "Claude (chat)",
+  "note": "Add compiled tokens.css and Design-canvas load order to the README."
+ }
+}

@@ -1,0 +1,277 @@
+import * as React from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { relativeTime } from '@churchscreens/shared';
+import { Banner, Button, Card, SegmentedControl, TextField } from '../ds';
+import { AssetPicker } from '../components/AssetPicker';
+import { Crumbs, ErrorNote, Ico, IconButton, PageHeader, Spinner, StatusBadges, Thumb, useConfirm, useToast } from '../ui';
+import { oapi, errMsg } from '../lib/api';
+import { useOrgQuery, useSession } from '../lib/session';
+import { DOW, fromLocalInput, toLocalInput } from '../lib/time';
+import { DateTime } from 'luxon';
+
+type Win = { startsAt?: string | null; endsAt?: string | null; daysOfWeek?: number[] | null; timeOfDay?: { start: string; end: string }[] | null };
+type Form = { title: string; kicker: string; assetId: string; asset: any; fit: 'cover' | 'contain'; durationSec: number | null; window: Win; tags: string[] };
+
+export function SlideEditorPage() {
+  const { id = '' } = useParams();
+  const isNew = id === 'new';
+  const q = useOrgQuery<any>(['slide', id], `/slides/${id}`, { enabled: !isNew });
+  const { can } = useSession();
+  const [sp] = useSearchParams();
+  if (!isNew && q.isLoading) return <Spinner />;
+  if (!isNew && q.isError) return <ErrorNote error={q.error} />;
+  const s = q.data;
+  if (!isNew && can('admin') && (s.pendingSubmitted || s.status === 'pending') && !sp.get('edit')) return <ReviewView slide={s} />;
+  return <EditView slide={s} />;
+}
+
+// ---------------------------------------------------------------- review (mockup: Review slide)
+function ReviewView({ slide: s }: { slide: any }) {
+  const { org } = useSession();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [note, setNote] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const tz = org!.timezone;
+  const rev = s.pendingRevision;
+  const isEdit = !!rev;
+  const proposed = isEdit ? rev.merged : s;
+  const proposedAsset = isEdit ? rev.asset : s.asset;
+  const who = (isEdit ? rev.submittedByName : s.submittedBy) ?? 'Someone';
+  const when = relativeTime(isEdit ? rev.submittedAt : s.submittedAt);
+  const act = async (kind: 'approve' | 'reject') => {
+    if (kind === 'reject' && !note.trim()) { toast('Add a note so they know what to change.', 'offline'); return; }
+    setBusy(true);
+    try {
+      await oapi.post(`/slides/${s.id}/${kind}`, kind === 'reject' ? { note } : {});
+      toast(kind === 'approve' ? 'Approved and published.' : 'Sent back with your note.');
+      await qc.invalidateQueries({ queryKey: ['o'] }); nav('/slides?status=pending');
+    } catch (e) { toast(errMsg(e), 'offline'); } finally { setBusy(false); }
+  };
+  const details = [
+    ['Starts', proposed.window?.startsAt ? DateTime.fromISO(proposed.window.startsAt).setZone(tz).toFormat('ccc, LLL d, yyyy') : 'Right away'],
+    ['Ends', proposed.window?.endsAt ? DateTime.fromISO(proposed.window.endsAt).setZone(tz).toFormat('ccc, LLL d, h:mm a') : 'No end date'],
+    ['Days', proposed.window?.daysOfWeek?.length ? proposed.window.daysOfWeek.map((d: number) => DOW[d]).join(', ') : 'Every day'],
+    ['Times', proposed.window?.timeOfDay?.length ? proposed.window.timeOfDay.map((t: any) => `${t.start}–${t.end}`).join(', ') : 'All day'],
+    ['Duration', proposed.durationSec ? `${proposed.durationSec} seconds` : 'Default'],
+    ['Playlists', s.playlists || '—'],
+  ];
+  return (
+    <>
+      <Crumbs items={[{ label: 'Slides', to: '/slides' }, { label: s.title }]} />
+      <PageHeader title={s.title} badges={<StatusBadges statuses={s.statuses} />} />
+      <Banner tone="pending" title={isEdit ? 'Edit waiting for your approval' : 'New slide waiting for your approval'}>
+        {isEdit ? `${who} changed this live slide ${when}. The current version keeps playing until you approve.` : `${who} submitted this slide ${when}. It will not play until you approve it.`}
+      </Banner>
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-col gap-6" style={{ flex: '2 1 520px' }}>
+          <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+            {isEdit && <Version label="Live now" asset={s.asset} fit={s.fit} />}
+            <Version label={isEdit ? 'Proposed' : 'Submitted'} asset={proposedAsset} fit={proposed.fit} glow />
+          </div>
+          {isEdit && (
+            <Card title="What changed" flush>
+              <div className="cs-list">
+                {s.changes.length === 0 && <p className="body px-5 py-3 text-muted">No visible changes.</p>}
+                {s.changes.map((c: any) => (
+                  <div key={c.field} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                    <span className="body-strong" style={{ width: 140 }}>{c.field}</span>
+                    <span className="flex flex-wrap items-center gap-2" style={{ flex: '1 1 260px' }}>
+                      <span className="mono rounded-sm px-2 line-through" style={{ background: 'var(--offline-soft)', color: 'var(--offline-ink)' }}>{c.from || '—'}</span>
+                      <Ico name="chevron-right" size={16} />
+                      <span className="mono rounded-sm px-2" style={{ background: 'var(--live-soft)', color: 'var(--live-ink)' }}>{c.to || '—'}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-6" style={{ flex: '1 1 320px' }}>
+          <Card title="Details (proposed)">
+            <dl className="grid gap-x-3 gap-y-2" style={{ gridTemplateColumns: '96px minmax(0, 1fr)' }}>
+              {details.map(([k, v]) => (<React.Fragment key={k}><dt className="body text-faint">{k}</dt><dd className="body-strong m-0">{v}</dd></React.Fragment>))}
+            </dl>
+          </Card>
+          <Card title="Your decision">
+            <div className="flex flex-col gap-4">
+              <TextField label={`Note to ${who.split(' ')[0]}`} hint="Required when you reject." multiline rows={3} placeholder="e.g. Please use the new logo lockup" value={note} onChange={(e) => setNote(e.target.value)} />
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="danger" disabled={busy} onClick={() => act('reject')}>Reject</Button>
+                <Button variant="primary" icon="approve" disabled={busy} onClick={() => act('approve')}>Approve &amp; publish</Button>
+              </div>
+            </div>
+          </Card>
+          <p className="caption text-faint">Need to adjust it yourself first? <a className="font-semibold text-pine-ink underline" href={`/slides/${s.id}?edit=1`}>Edit this slide</a>.</p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Version({ label, asset, fit, glow }: { label: string; asset: any; fit?: string; glow?: boolean }) {
+  return (
+    <figure className="m-0 flex flex-col gap-2">
+      <figcaption className="overline" style={{ color: glow ? 'var(--candle-ink)' : 'var(--ink-faint)' }}>{label}</figcaption>
+      <Thumb asset={asset} fit={(fit as any) ?? 'cover'} className="rounded-lg" style={{ background: 'var(--pine-800)', boxShadow: glow ? 'var(--shadow-glow)' : 'none' }} />
+    </figure>
+  );
+}
+
+// ---------------------------------------------------------------- editor
+function EditView({ slide }: { slide?: any }) {
+  const { org, can } = useSession();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [confirm, confirmNode] = useConfirm();
+  const tz = org!.timezone;
+  const isNew = !slide;
+  const base = slide?.pendingRevision?.merged && !can('admin') ? slide.pendingRevision.merged : slide;
+  const [f, setF] = React.useState<Form>(() => ({
+    title: base?.title ?? '', kicker: base?.kicker ?? '', assetId: base?.assetId ?? '', asset: slide?.pendingRevision && !can('admin') ? slide.pendingRevision.asset : slide?.asset ?? null,
+    fit: base?.fit ?? 'cover', durationSec: base?.durationSec ?? null, window: base?.window ?? {}, tags: base?.tags ?? [],
+  }));
+  const [pick, setPick] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState('');
+  const [tagDraft, setTagDraft] = React.useState('');
+  const upd = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
+  const w = f.window;
+  const setW = (p: Partial<Win>) => upd({ window: { ...w, ...p } });
+  const status = slide?.status as string | undefined;
+  const locked = !can('admin') && status === 'pending';
+  const archived = status === 'archived';
+  const admin = can('admin');
+
+  const body = () => ({
+    assetId: f.assetId, title: f.title.trim(), kicker: f.kicker.trim() || null, fit: f.fit, durationSec: f.asset?.type === 'video' ? null : f.durationSec || null,
+    window: { startsAt: w.startsAt ?? null, endsAt: w.endsAt ?? null, daysOfWeek: w.daysOfWeek?.length ? w.daysOfWeek : null, timeOfDay: w.timeOfDay?.length ? w.timeOfDay : null },
+    tags: f.tags,
+  });
+  const done = async (msg: string, to?: string) => { toast(msg); await qc.invalidateQueries({ queryKey: ['o'] }); if (to) nav(to); };
+  const run = async (fn: () => Promise<void>) => { setErr(''); setBusy(true); try { await fn(); } catch (e) { setErr(errMsg(e)); window.scrollTo({ top: 0, behavior: 'smooth' }); } finally { setBusy(false); } };
+  const valid = f.title.trim() && f.assetId;
+  const save = (after?: 'submit' | 'publish') => run(async () => {
+    if (!valid) throw new Error('Add a title and choose a graphic first.');
+    if (isNew) {
+      const r = await oapi.post('/slides', { ...body(), ...(after === 'publish' ? { publish: true } : after === 'submit' ? { submit: true } : {}) });
+      await done(after === 'publish' ? 'Published.' : after === 'submit' ? 'Submitted for approval.' : 'Draft saved.', `/slides/${r.id}`);
+    } else {
+      await oapi.patch(`/slides/${slide.id}`, body());
+      if (after === 'submit') await oapi.post(`/slides/${slide.id}/submit`);
+      if (after === 'publish') await oapi.post(`/slides/${slide.id}/publish`);
+      await done(after === 'submit' ? 'Submitted for approval.' : after === 'publish' ? 'Published.' : 'Saved.');
+    }
+  });
+  const post = (p: string, msg: string, to?: string) => run(async () => { await oapi.post(`/slides/${slide.id}/${p}`); await done(msg, to); });
+
+  const presets: [string, () => void][] = [
+    ['Always', () => upd({ window: {} })],
+    ['Next 7 days', () => setW({ startsAt: DateTime.now().setZone(tz).startOf('day').toUTC().toISO(), endsAt: DateTime.now().setZone(tz).plus({ days: 7 }).endOf('day').toUTC().toISO() })],
+    ['Through this month', () => setW({ startsAt: DateTime.now().setZone(tz).startOf('day').toUTC().toISO(), endsAt: DateTime.now().setZone(tz).endOf('month').toUTC().toISO() })],
+    ['Sundays only', () => setW({ daysOfWeek: [0] })],
+  ];
+  const addTag = () => { const t = tagDraft.trim().toLowerCase(); if (t && !f.tags.includes(t)) upd({ tags: [...f.tags, t] }); setTagDraft(''); };
+
+  return (
+    <>
+      <Crumbs items={[{ label: 'Slides', to: '/slides' }, { label: isNew ? 'New slide' : slide.title }]} />
+      <PageHeader title={isNew ? 'New slide' : slide.title} badges={slide && <StatusBadges statuses={slide.statuses} />} />
+      {err && <Banner tone="offline" title="Couldn’t save">{err}</Banner>}
+      {slide?.reviewNote && status === 'draft' && <Banner tone="pending" title="Sent back for changes">{slide.reviewNote}</Banner>}
+      {slide?.reviewNote && status === 'published' && !slide.hasPendingRevision && !admin && <Banner tone="pending" title="Your edit was sent back">{slide.reviewNote} The live version is still playing unchanged.</Banner>}
+      {locked && <Banner tone="info" title="Waiting for approval">An admin is reviewing this slide. You can edit it again once it has been reviewed.</Banner>}
+      {!isNew && slide.pendingRevision && !slide.pendingSubmitted && !admin && <Banner tone="info" title="Your edit isn’t submitted yet">The live version keeps playing until an admin approves your changes.</Banner>}
+      {!isNew && slide.pendingSubmitted && !admin && status === 'published' && <Banner tone="pending" title="Edit waiting for approval">An admin will review your changes. The live version keeps playing.</Banner>}
+      {archived && <Banner tone="info" title="This slide is archived">Restore it to edit or publish it.</Banner>}
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-col gap-6" style={{ flex: '2 1 520px' }}>
+          <Card title="Graphic">
+            <div className="flex flex-col gap-4">
+              <Thumb asset={f.asset} fit={f.fit} className="rounded-lg" style={{ background: 'var(--surface-sunk)' }} />
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="min-w-0"><span className="body-strong block truncate">{f.asset?.name ?? 'No graphic chosen'}</span>{f.asset?.meta?.width && <span className="caption text-faint">{f.asset.meta.width} × {f.asset.meta.height}</span>}</div>
+                <div className="flex flex-wrap items-end gap-3">
+                  <SegmentedControl label="Fit" options={[{ value: 'cover', label: 'Fill' }, { value: 'contain', label: 'Fit' }]} value={f.fit} onChange={(v) => upd({ fit: v as any })} />
+                  <Button disabled={locked || archived} icon="media" onClick={() => setPick(true)}>{f.assetId ? 'Change graphic' : 'Choose graphic'}</Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+          <Card title="Run window">
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Presets">
+                {presets.map(([l, fn]) => <Button key={l} size="sm" disabled={locked || archived} onClick={fn}>{l}</Button>)}
+              </div>
+              <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+                <TextField label="Starts" type="datetime-local" hint={`Time zone: ${tz.replace(/_/g, ' ')}`} value={toLocalInput(w.startsAt, tz)} onChange={(e) => setW({ startsAt: fromLocalInput(e.target.value, tz) })} disabled={locked || archived} />
+                <TextField label="Ends" type="datetime-local" hint="Leave empty to run until you take it down." value={toLocalInput(w.endsAt, tz)} onChange={(e) => setW({ endsAt: fromLocalInput(e.target.value, tz) })} disabled={locked || archived} />
+              </div>
+              <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+                <legend className="body-strong mb-2">Days</legend>
+                <div className="flex flex-wrap gap-2">
+                  {DOW.map((d, i) => {
+                    const on = w.daysOfWeek?.includes(i);
+                    return <button key={d} type="button" aria-pressed={!!on} disabled={locked || archived} onClick={() => { const cur = new Set(w.daysOfWeek ?? []); on ? cur.delete(i) : cur.add(i); setW({ daysOfWeek: [...cur].sort() }); }}
+                      className={`body-strong rounded-md border px-3 py-1.5 ${on ? 'border-pine bg-pine-soft text-pine-ink' : 'border-line bg-surface text-muted hover:bg-sunk'}`}>{d}</button>;
+                  })}
+                </div>
+                <span className="caption text-faint">{w.daysOfWeek?.length ? 'Plays only on the days selected.' : 'None selected means every day.'}</span>
+              </fieldset>
+              <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+                <legend className="body-strong mb-2">Times of day</legend>
+                {(w.timeOfDay ?? []).map((t, i) => (
+                  <div key={i} className="flex flex-wrap items-end gap-2">
+                    <TextField label="From" type="time" value={t.start} onChange={(e) => setW({ timeOfDay: w.timeOfDay!.map((x, j) => j === i ? { ...x, start: e.target.value } : x) })} />
+                    <TextField label="To" type="time" value={t.end} onChange={(e) => setW({ timeOfDay: w.timeOfDay!.map((x, j) => j === i ? { ...x, end: e.target.value } : x) })} />
+                    <IconButton name="trash" label="Remove time range" onClick={() => setW({ timeOfDay: w.timeOfDay!.filter((_, j) => j !== i) })} />
+                  </div>
+                ))}
+                {!w.timeOfDay?.length && <span className="caption text-faint">All day.</span>}
+                <div><Button size="sm" icon="plus" disabled={locked || archived} onClick={() => setW({ timeOfDay: [...(w.timeOfDay ?? []), { start: '08:00', end: '12:00' }] })}>Add a time range</Button></div>
+              </fieldset>
+            </div>
+          </Card>
+        </div>
+        <div className="flex min-w-0 flex-col gap-6" style={{ flex: '1 1 320px' }}>
+          <Card title="Details">
+            <div className="flex flex-col gap-4">
+              <TextField label="Title" required value={f.title} onChange={(e) => upd({ title: e.target.value })} disabled={locked || archived} />
+              <TextField label="Subtitle" hint="Shown in the library. Not drawn on the screen." value={f.kicker} onChange={(e) => upd({ kicker: e.target.value })} disabled={locked || archived} />
+              {f.asset?.type !== 'video' && <TextField label="Seconds on screen" type="number" min={1} max={3600} placeholder="Playlist default" value={f.durationSec ?? ''} onChange={(e) => upd({ durationSec: e.target.value ? Number(e.target.value) : null })} />}
+              <div className="flex flex-col gap-2">
+                <span className="body-strong">Tags</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {f.tags.map((t) => <span key={t} className="caption inline-flex items-center gap-1 rounded-full bg-pine-soft py-0.5 pl-2.5 pr-1 text-pine-ink">{t}<button type="button" aria-label={`Remove ${t}`} className="rounded-full p-0.5 hover:bg-black/10" onClick={() => upd({ tags: f.tags.filter((x) => x !== t) })}><Ico name="x" size={12} /></button></span>)}
+                </div>
+                <div className="flex items-end gap-2"><div className="grow"><TextField label="Add a tag" value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(); } }} placeholder="e.g. lobby" /></div><Button onClick={addTag}>Add</Button></div>
+                <span className="caption text-faint">Playlists can include every slide with a tag.</span>
+              </div>
+            </div>
+          </Card>
+          <Card title="Actions">
+            <div className="flex flex-col gap-2">
+              {!locked && !archived && (
+                <>
+                  <Button variant={admin ? 'secondary' : 'primary'} disabled={busy || !valid} onClick={() => save()}>{isNew || status === 'draft' ? 'Save draft' : 'Save changes'}</Button>
+                  {admin
+                    ? (isNew || status === 'draft' || status === 'pending') && <Button variant="primary" icon="approve" disabled={busy || !valid} onClick={() => save('publish')}>Publish now</Button>
+                    : (isNew || status === 'draft' || (status === 'published' && !slide.pendingSubmitted)) && <Button variant="primary" disabled={busy || !valid} onClick={() => save('submit')}>Submit for approval</Button>}
+                </>
+              )}
+              {!isNew && !archived && <Button disabled={busy} onClick={async () => { if (await confirm('Archive this slide?', 'It stops playing everywhere. You can restore it later.', 'Archive')) post('archive', 'Archived.', '/slides'); }}>Archive</Button>}
+              {archived && admin && <Button variant="primary" disabled={busy} onClick={() => post('restore', 'Restored as a draft.')}>Restore</Button>}
+              {!isNew && admin && (status === 'draft' || archived) && <Button variant="danger" disabled={busy} onClick={async () => { if (await confirm('Delete this slide?', 'This can’t be undone.', 'Delete')) run(async () => { await oapi.del(`/slides/${slide.id}`); await done('Deleted.', '/slides'); }); }}>Delete</Button>}
+              {!isNew && slide.playlists && <p className="caption text-faint">In: {slide.playlists}</p>}
+            </div>
+          </Card>
+        </div>
+      </div>
+      <AssetPicker open={pick} onClose={() => setPick(false)} onPick={(a) => upd({ assetId: a.id, asset: a, title: f.title || a.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ') })} />
+      {confirmNode}
+    </>
+  );
+}

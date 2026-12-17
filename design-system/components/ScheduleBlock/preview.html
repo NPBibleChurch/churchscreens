@@ -1,0 +1,12 @@
+<!-- @dsCard group="Data" height=150 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ScheduleBlock</title><style>.span2{grid-column:span 2}</style></head>
+<body>
+<div id="root" class="cs-row"></div>
+<script>
+  var C = window.ChurchScreens, R = window.React, h = R.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(5,minmax(0,1fr))',gap:8,width:'100%',padding:8}},h(C.ScheduleBlock,{name:'Pre-service loop',time:'7:30 – 10:15 AM',tone:'pine',style:{height:96}}),h(C.ScheduleBlock,{name:'Midweek loop',time:'6:00 – 7:30 PM',tone:'plum',style:{height:64}}),h(C.ScheduleBlock,{name:'Weekday loop',time:'8:00 AM – 3:00 PM',tone:'sage',style:{height:96}}),h(C.ScheduleBlock,{name:'Men\u2019s Breakfast',time:'7:00 – 10:00 AM',tone:'candle',style:{height:96}}),h(C.ScheduleBlock,{name:'Christmas Eve · One-time',time:'3:00 – 8:00 PM',tone:'special',style:{height:96}})));
+</script>
+</body>
+</html>

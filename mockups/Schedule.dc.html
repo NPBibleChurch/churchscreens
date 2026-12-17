@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Schedule</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/churchscreens/tokens.css">
+<link rel="stylesheet" href="ds/churchscreens/components/bundle.css">
+<script src="ds/churchscreens/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>body{margin:0} .blockwrap .cs-block{position:absolute;inset:0}</style>
+</helmet>
+<div data-theme="{{theme}}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--ground); color: var(--ink); font-family: var(--font-sans)">
+  <div style="flex: 1 1 240px; background: var(--surface); border-right: 1px solid var(--line)">
+    <dc-import name="Sidebar" active="schedule" dark="{{dark}}" hint-size="100%,1060px"></dc-import>
+  </div>
+  <main class="body" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: var(--space-8) var(--space-10); display: flex; flex-direction: column; gap: var(--space-5)">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4)">
+      <div style="display: flex; flex-direction: column; gap: var(--space-1)">
+        <h1 class="heading-1" style="margin: 0">Schedule</h1>
+        <p class="body" style="margin: 0; color: var(--ink-muted)">Weekly blocks pick the playlist. One-time schedules win while they run.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2)">
+        <div style="width: 200px">
+          <x-import component-from-global-scope="ChurchScreens.Select" label="Screen" options="{{screens}}"></x-import>
+        </div>
+        <x-import component-from-global-scope="ChurchScreens.Button">Add one-time</x-import>
+        <x-import component-from-global-scope="ChurchScreens.Button" variant="primary" icon="plus">Add block</x-import>
+      </div>
+    </div>
+
+    <x-import component-from-global-scope="ChurchScreens.Card" flush="{{yes}}">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line)">
+        <div style="display: flex; align-items: center; gap: var(--space-1)">
+          <x-import component-from-global-scope="ChurchScreens.Button" size="sm" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous week"></x-import>
+          <x-import component-from-global-scope="ChurchScreens.Button" size="sm" icon="chevron-right" icon-only="{{yes}}" aria-label="Next week"></x-import>
+          <span class="heading-2" style="margin-left: var(--space-2)">Dec 20 – 26, 2026</span>
+        </div>
+        <div class="caption" style="display: flex; flex-wrap: wrap; gap: var(--space-3); color: var(--ink-muted)">
+          <sc-for list="{{legend}}" as="l" hint-placeholder-count="5">
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span class="{{l.cls}}" style="width: 12px; height: 12px; padding: 0; border-radius: var(--radius-xs)"></span>{{l.name}}</span>
+          </sc-for>
+        </div>
+      </div>
+      <div style="overflow-x: auto; overflow-y: hidden">
+        <div style="min-width: 860px; display: grid; grid-template-columns: 64px repeat(7, minmax(0, 1fr))">
+          <div style="border-bottom: 1px solid var(--line)"></div>
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+            <div style="padding: var(--space-2); text-align: center; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line)">
+              <div class="overline" style="color: var(--ink-faint)">{{d.dow}}</div>
+              <div class="heading-2" style="color: {{d.dateColor}}">{{d.date}}</div>
+            </div>
+          </sc-for>
+          <div style="position: relative; height: 576px">
+            <sc-for list="{{hours}}" as="h" hint-placeholder-count="8">
+              <span class="caption mono" style="position: absolute; right: var(--space-2); top: {{h.top}}px; font-size: 11px; line-height: 14px; color: var(--ink-faint)">{{h.label}}</span>
+            </sc-for>
+          </div>
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+            <div style="position: relative; height: 576px; border-left: 1px solid var(--line); background: {{gridLines}}">
+              <sc-for list="{{d.blocks}}" as="b" hint-placeholder-count="1">
+                <div class="blockwrap" style="position: absolute; top: {{b.top}}px; left: 4px; right: 4px; height: {{b.h}}px">
+                  <x-import component-from-global-scope="ChurchScreens.ScheduleBlock" name="{{b.name}}" time="{{b.time}}" tone="{{b.tone}}"></x-import>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </x-import>
+
+    <div style="display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start">
+      <div style="flex: 2 1 420px; min-width: 0">
+        <x-import component-from-global-scope="ChurchScreens.Card" title="One-time schedules" flush="{{yes}}">
+          <div class="cs-list">
+            <sc-for list="{{oneTime}}" as="o" hint-placeholder-count="2">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-5)">
+                <div style="display: flex; flex-direction: column">
+                  <span class="body-strong">{{o.name}}</span>
+                  <span class="caption" style="color: var(--ink-faint)">{{o.when}} → {{o.playlist}}</span>
+                </div>
+                <x-import component-from-global-scope="ChurchScreens.Badge" tone="{{o.tone}}">{{o.status}}</x-import>
+              </div>
+            </sc-for>
+          </div>
+        </x-import>
+      </div>
+      <div style="flex: 1 1 280px; min-width: 0">
+        <x-import component-from-global-scope="ChurchScreens.Card" title="Between blocks">
+          <p class="body" style="margin: 0; color: var(--ink-muted)">Gaps play the default playlist, <strong style="color: var(--ink)">Welcome loop</strong>. With no default, the screen shows black.</p>
+        </x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = !!this.props.dark;
+    const fmt = (h) => { const hh = Math.floor(h), m = Math.round((h - hh) * 60); const ap = hh >= 12 ? 'PM' : 'AM'; const d = ((hh + 11) % 12) + 1; return d + (m ? ':' + String(m).padStart(2, '0') : '') + ' ' + ap; };
+    const PX = 36, START = 6;
+    const names = { pine: 'Pre-service loop', sage: 'Weekday loop', plum: 'Midweek loop', candle: 'Men’s Breakfast loop', special: 'Christmas Eve · One-time' };
+    const block = (tone, s, e) => ({ tone, name: names[tone], time: fmt(s) + ' – ' + fmt(e), top: (s - START) * PX + 2, h: (e - s) * PX - 4 });
+    const raw = [
+      ['Sun', '20', [block('pine', 7.5, 10.25), block('pine', 16.5, 18)]],
+      ['Mon', '21', [block('sage', 8, 17)]],
+      ['Tue', '22', [block('sage', 8, 17)]],
+      ['Wed', '23', [block('sage', 8, 17), block('plum', 18, 19.5)]],
+      ['Thu', '24', [block('sage', 8, 15), block('special', 15, 20)]],
+      ['Fri', '25', []],
+      ['Sat', '26', [block('candle', 7, 10)]]
+    ];
+    return {
+      dark, theme: dark ? 'dark' : 'light', yes: true,
+      screens: ['Lobby', 'Fellowship Hall', 'Youth Room'],
+      days: raw.map(([dow, date, blocks]) => ({ dow, date, blocks, dateColor: date === '24' ? 'var(--candle-ink)' : 'var(--ink)' })),
+      hours: [6, 8, 10, 12, 14, 16, 18, 20].map((h) => ({ label: fmt(h), top: Math.max(2, (h - START) * PX - 7) })),
+      legend: ['pine', 'sage', 'plum', 'candle', 'special'].map((k) => ({ cls: 'cs-block cs-block-' + k, name: k === 'special' ? 'One-time' : names[k] })),
+      gridLines: 'repeating-linear-gradient(to bottom, transparent 0, transparent 71px, var(--line) 71px, var(--line) 72px)',
+      oneTime: [
+        { name: 'Christmas Eve', when: 'Thu, Dec 24 · 3:00 – 8:00 PM', playlist: 'Christmas Eve loop', status: 'This week', tone: 'pending' },
+        { name: 'New Year’s Eve Service', when: 'Thu, Dec 31 · 6:00 – 9:00 PM', playlist: 'Pre-service loop', status: 'Upcoming', tone: 'special' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Actions" height=88 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Button</title><style>.span2{grid-column:span 2}</style></head>
+<body>
+<div id="root" class="cs-row"></div>
+<script>
+  var C = window.ChurchScreens, R = window.React, h = R.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(R.Fragment,null,h(C.Button,{variant:'primary',icon:'plus'},'New slide'),h(C.Button,null,'Upload media'),h(C.Button,{variant:'ghost'},'Manage'),h(C.Button,{variant:'danger'},'Reject'),h(C.Button,{size:'sm',icon:'chevron-left',iconOnly:true,'aria-label':'Previous week'}),h(C.Button,{variant:'primary',disabled:true},'Approve & publish')));
+</script>
+</body>
+</html>

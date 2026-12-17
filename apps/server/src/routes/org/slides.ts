@@ -79,8 +79,8 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     return new Map(u.map((x) => [String(x._id), x.name]));
   };
 
-  r.get('/slides', { preHandler: any, schema: { querystring: z.object({ status: z.enum(['all', 'live', 'pending', 'drafts', 'archived']).default('all'), q: z.string().optional(), tag: z.string().optional() }) } }, async (req) => {
-    const oa = req.oa!; const { status, q, tag } = req.query;
+  r.get('/slides', { preHandler: any, schema: { querystring: z.object({ status: z.enum(['all', 'live', 'pending', 'drafts', 'archived']).default('all'), q: z.string().optional(), tag: z.string().optional(), expiring: z.enum(['0', '1']).optional() }) } }, async (req) => {
+    const oa = req.oa!; const { status, q, tag, expiring } = req.query;
     let all = await ctx.d.c.slides.find({ orgId: oa.org._id }).sort({ updatedAt: -1 }).toArray();
     const counts = {
       all: all.length, live: all.filter((s) => s.status === 'published').length,
@@ -94,6 +94,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     else if (status === 'archived') list = all.filter((s) => s.status === 'archived');
     if (q) list = list.filter((s) => (s.title + ' ' + s.tags.join(' ') + ' ' + (s.kicker ?? '')).toLowerCase().includes(q.toLowerCase()));
     if (tag) list = list.filter((s) => s.tags.includes(tag));
+    if (expiring === '1') { const now = Date.now(); list = list.filter((s) => { const e = (s.window as any)?.endsAt ? Date.parse((s.window as any).endsAt) : NaN; return s.status === 'published' && e >= now && e <= now + 7 * 86400_000; }); }
     // Sort the way the mockup does: things waiting first, then live, drafts, archived.
     const rank = (s: SlideDoc) => (s.status === 'published' && s.pendingRevision?.submittedAt ? 0 : s.status === 'pending' ? 1 : s.status === 'published' ? 2 : s.status === 'draft' ? 3 : 4);
     list = [...list].sort((a, b) => rank(a) - rank(b) || +b.updatedAt - +a.updatedAt);

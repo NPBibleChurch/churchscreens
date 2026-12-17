@@ -20,6 +20,8 @@ export function ScreensPage() {
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [grp, setGrp] = React.useState(false);
   React.useEffect(() => { if (sp.get('pair')) { setPair(true); setSp({}, { replace: true }); } }, [sp, setSp]);
+  // Deep link from the dashboard: /screens?open=<id> opens that screen.
+  React.useEffect(() => { const id = sp.get('open'); if (id) { setOpenId(id); setSp({}, { replace: true }); } }, [sp, setSp]);
   const open = list.data?.find((s) => s.id === openId);
   return (
     <>

@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import { Button, SlideCard, Tabs, TextField, SegmentedControl } from '../ds';
+import { Badge, Button, SlideCard, Tabs, TextField, SegmentedControl } from '../ds';
 import { Check, Empty, ErrorNote, Ico, PageHeader, Spinner, useConfirm, useDebounced, useToast } from '../ui';
 import { oapi, errMsg } from '../lib/api';
 import { useOrgQuery, useSession } from '../lib/session';
@@ -14,6 +14,7 @@ export function SlidesPage() {
   const status = sp.get('status') ?? 'all';
   const view = sp.get('view') ?? 'grid';
   const tag = sp.get('tag') ?? '';
+  const expiring = sp.get('expiring') === '1';
   const [q, setQ] = React.useState('');
   const dq = useDebounced(q);
   const { can } = useSession();
@@ -22,7 +23,7 @@ export function SlidesPage() {
   const toast = useToast();
   const [confirm, confirmNode] = useConfirm();
   const [sel, setSel] = React.useState<Set<string>>(new Set());
-  const res = useOrgQuery<any>(['slides', status, dq, tag], `/slides?status=${status}${dq ? `&q=${encodeURIComponent(dq)}` : ''}${tag ? `&tag=${encodeURIComponent(tag)}` : ''}`);
+  const res = useOrgQuery<any>(['slides', status, dq, tag, expiring], `/slides?status=${status}${expiring ? '&expiring=1' : ''}${dq ? `&q=${encodeURIComponent(dq)}` : ''}${tag ? `&tag=${encodeURIComponent(tag)}` : ''}`);
   const counts = res.data?.counts;
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v && v !== 'all' && v !== 'grid') n.set(k, v); else n.delete(k); setSp(n, { replace: true }); setSel(new Set()); };
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -37,6 +38,7 @@ export function SlidesPage() {
     <>
       <PageHeader title="Slides" sub="Announcements play only while published and inside their run window."
         actions={can('editor') && <Button variant="primary" icon="plus" onClick={() => nav('/slides/new')}>New slide</Button>} />
+      {expiring && <div className="flex items-center gap-2"><Badge tone="pending">Ending in the next 7 days</Badge><Button size="sm" variant="ghost" onClick={() => set('expiring', '')}>Show all</Button></div>}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0" style={{ flex: '1 1 420px' }}>
           <Tabs label="Slide status" value={status}

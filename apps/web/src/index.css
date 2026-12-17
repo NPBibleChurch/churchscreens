@@ -123,3 +123,8 @@ details > summary { display: flex; align-items: center; gap: 8px; list-style: no
 details > summary::-webkit-details-marker { display: none; }
 details > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--ink-faint); border-bottom: 2px solid var(--ink-faint); transform: rotate(45deg); transition: transform .15s ease; }
 details[open] > summary::after { transform: rotate(-135deg); }
+
+/* Dashboard stat cards are links */
+.cs-statlink { text-decoration: none; color: inherit; }
+.cs-statlink > * { height: 100%; transition: border-color .15s ease, box-shadow .15s ease; }
+.cs-statlink:hover > * { border-color: var(--line-strong); box-shadow: var(--shadow-2); }

@@ -1,9 +1,9 @@
 # Development
 
-Node 22, pnpm 10, Docker (for MongoDB), Xcode tools (for the Mac player).
+Node 22 (npm 10), Docker (for MongoDB), Xcode tools (for the Mac player).
 
 ```bash
-pnpm install
+npm install
 docker run -d --name churchscreens-mongo -p 27117:27017 mongo:7
 cat > apps/server/.env.dev <<EOF
 MONGO_URL=mongodb://127.0.0.1:27117/churchscreens-dev
@@ -14,19 +14,19 @@ PORT=8080
 PUBLIC_URL=http://localhost:8080
 SESSION_SECRET=$(openssl rand -hex 32)
 EOF
-pnpm --filter @churchscreens/server seed        # demo church: 3 users, 8 slides, playlists, 3 screens, schedules
+npm run seed -w @churchscreens/server       # demo church: 3 users, 8 slides, playlists, 3 screens, schedules
 set -a; . apps/server/.env.dev; set +a
-pnpm dev:server                                 # :8080
-pnpm dev:web                                    # :5173, proxies /api, /device and /blob to :8080
+npm run dev:server                                 # :8080
+npm run dev:web                                    # :5173, proxies /api, /device and /blob to :8080
 ```
 
 Demo sign-in after seeding: `noah@demo.churchscreens.test` / `demo-password-123` (owner).
 
 | Command | What it checks |
 |---|---|
-| `pnpm test` | Compiler unit tests (`packages/shared`) and the API integration suite (`apps/server/test`, needs MongoDB on :27117 or `TEST_MONGO_URL`; skipped otherwise) |
-| `pnpm typecheck` | Strict TypeScript across all packages |
-| `pnpm --filter @churchscreens/web build` | Production UI bundle (also type-checks) |
+| `npm test` | Compiler unit tests (`packages/shared`) and the API integration suite (`apps/server/test`, needs MongoDB on :27117 or `TEST_MONGO_URL`; skipped otherwise) |
+| `npm run typecheck` | Strict TypeScript across all packages |
+| `npm run build -w @churchscreens/web` | Production UI bundle (also type-checks) |
 | `node tools/shots.mjs http://localhost:5173 docs/screenshots` | Playwright screenshots of every screen in light, dark and mobile |
 | `cd clients/mac && swift test` | Mac player unit tests |
 

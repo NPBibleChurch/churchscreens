@@ -27,15 +27,14 @@ jobs:
       TEST_MONGO_URL: mongodb://127.0.0.1:27017
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4        # version comes from "packageManager" in package.json
       - uses: actions/setup-node@v4
         with:
           node-version-file: .tool-versions
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
 
   mac-player:
     name: Mac player (Swift)

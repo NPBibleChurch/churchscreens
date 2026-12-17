@@ -80,6 +80,6 @@ export async function buildApp(ctx: Ctx, loggerInstance: any): Promise<FastifyIn
       if (req.method === 'GET' && !req.url.startsWith('/api/') && !req.url.startsWith('/device/') && !req.url.startsWith('/blob/')) return reply.header('Cache-Control', 'no-cache').type('text/html').send(fs.createReadStream(path.join(dist, 'index.html')));
       return reply.code(404).send({ error: { message: 'Not found.', code: 'not_found' } });
     });
-  } else app.log.warn(`Web app not found at ${dist}; serving the API only. Run \`pnpm --filter @churchscreens/web build\`.`);
+  } else app.log.warn(`Web app not found at ${dist}; serving the API only. Run \`npm run build -w @churchscreens/web\`.`);
   return app;
 }

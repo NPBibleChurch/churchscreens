@@ -1,6 +1,6 @@
 /**
  * Demo data through the real API (so it doubles as an end-to-end check).
- *   pnpm --filter @churchscreens/server seed            (server on http://localhost:8080, empty database)
+ *   npm run seed -w @churchscreens/server           (server on http://localhost:8080, empty database)
  */
 import sharp from 'sharp';
 import crypto from 'node:crypto';

@@ -2,17 +2,16 @@
 # One image, two roles: ROLE=web (API + admin UI + device endpoints) or ROLE=worker (media processing, snapshots, schedulers).
 
 FROM node:22-bookworm-slim AS build
-RUN corepack enable
 WORKDIR /repo
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
+COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
-RUN pnpm install --frozen-lockfile
+RUN npm ci --no-audit --no-fund
 COPY packages packages
 COPY apps apps
 COPY design-system design-system
-RUN pnpm --filter @churchscreens/web build && pnpm --filter @churchscreens/server build
+RUN npm run build -w @churchscreens/web && npm run build -w @churchscreens/server
 
 FROM node:22-bookworm-slim AS runtime
 ARG INSTALL_BROWSER=true

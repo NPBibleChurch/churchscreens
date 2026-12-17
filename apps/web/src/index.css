@@ -84,3 +84,9 @@ th { text-align: left; }
   .cs-audit td:nth-child(2) { grid-column: 1; grid-row: 1; }
   .cs-audit td:nth-child(3) { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Cursors: every clickable control shows a pointer; disabled ones show not-allowed. (Tailwind's reset sets buttons to the default arrow.) */
+button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], summary, select, a[href],
+input[type="checkbox"], input[type="radio"], input[type="file"], input[type="submit"], input[type="button"], label[for], .cs-seg-opt, .cs-tab { cursor: pointer; }
+button:disabled, [aria-disabled="true"], select:disabled, input:disabled, .cs-btn[disabled] { cursor: not-allowed; }
+input:disabled + *, label:has(input:disabled) { cursor: not-allowed; }

@@ -56,7 +56,7 @@ An open-source, self-hostable digital signage system for churches and other orga
 | Asset delivery | **Content-addressed** (`sha256` filenames), immutable, cacheable | Clients only download what changed, can verify every file, and can safely clear out old ones. |
 | Job queue | Agenda (MongoDB) | Self-hosters don't have to run Redis |
 | Processes | **One Docker image, two roles.** `ROLE=web` runs Fastify (API, WebSocket, and the built React SPA via `@fastify/static`). `ROLE=worker` runs the job processor. `RUN_WORKER=true` on the web role also starts the worker in the same process. | Default deployment is just `web`, `worker` and `mongo`. Small installs can run a single app container plus Mongo. |
-| Monorepo | pnpm workspaces | `apps/server` (Fastify + worker entry points), `apps/web` (React, built into the server image), `packages/shared` (types, Zod schemas, schedule compiler), `clients/mac` (Swift) |
+| Monorepo | npm workspaces | `apps/server` (Fastify + worker entry points), `apps/web` (React, built into the server image), `packages/shared` (types, Zod schemas, schedule compiler), `clients/mac` (Swift) |
 
 ## 3. Domain model (MongoDB collections)
 

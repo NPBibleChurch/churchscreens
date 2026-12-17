@@ -5,13 +5,13 @@
   "type": "module",
   "scripts": {
     "sync-ds": "node scripts/sync-ds.mjs",
-    "dev": "pnpm sync-ds && vite",
-    "build": "pnpm sync-ds && tsc --noEmit && vite build",
+    "dev": "npm run sync-ds && vite",
+    "build": "npm run sync-ds && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "echo \"no web unit tests\""
   },
   "dependencies": {
-    "@churchscreens/shared": "workspace:*",
+    "@churchscreens/shared": "*",
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",
     "@fontsource-variable/figtree": "^5.2.0",
     "@fontsource/jetbrains-mono": "^5.2.0",

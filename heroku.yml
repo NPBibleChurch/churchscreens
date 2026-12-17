@@ -1,0 +1,8 @@
+# Heroku container stack: Heroku builds the Dockerfile on its own (amd64) builders.
+# The headless browser used for URL-slide screenshots is left out to keep the image small;
+# set INSTALL_BROWSER to "true" to include it.
+build:
+  docker:
+    web: Dockerfile
+  config:
+    INSTALL_BROWSER: "false"

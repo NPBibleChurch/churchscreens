@@ -102,7 +102,7 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
     if (user) {
       const token = randomToken(32);
       await ctx.d.c.loginTokens.insertOne({ _id: new ObjectId(), userId: user._id, tokenHash: hashToken(token), kind: 'magic', expiresAt: new Date(Date.now() + 15 * 60_000) });
-      await ctx.mail.send(user.email, 'Your ChurchScreens sign-in link', `Hi ${user.name},\n\nUse this link to sign in. It works once and expires in 15 minutes:\n${ctx.cfg.PUBLIC_URL}/magic?token=${token}\n\nIf you didn't ask for this, you can ignore this email.`);
+      await ctx.mail.send(user.email, 'Your ChurchScreens sign-in link', { preheader: 'Your sign-in link works once and expires in 15 minutes.', heading: 'Sign in to ChurchScreens', paragraphs: [`Hi ${user.name}, use the button below to sign in. The link works once and expires in 15 minutes.`], button: { label: 'Sign in', url: `${ctx.cfg.PUBLIC_URL}/magic?token=${token}` }, footnote: "If you didn't ask for this, you can safely ignore this email." });
     }
     return { ok: true }; // same answer whether or not the account exists
   });

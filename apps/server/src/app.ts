@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyCookie from '@fastify/cookie';
 import fastifyJwt from '@fastify/jwt';
@@ -48,6 +49,12 @@ export async function buildApp(ctx: Ctx, loggerInstance: any): Promise<FastifyIn
     return reply.code(500).send({ error: { message: 'Something went wrong on the server. Try again, and check the server log if it keeps happening.', code: 'internal' } });
   });
 
+  // Brand mark for HTML emails (PNG, because mail clients don't render SVG).
+  let markPng: Buffer | null = null;
+  app.get('/email-mark.png', async (_req, reply) => {
+    markPng ??= await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#1D5C4D" d="M10 60V30a22 22 0 0 1 44 0v30z"/><path fill="#E9A23B" d="M22 50V32a10 10 0 0 1 20 0v18z"/></svg>'), { density: 300 }).resize(96, 96).png().toBuffer();
+    return reply.header('Cache-Control', 'public, max-age=604800').type('image/png').send(markPng);
+  });
   app.get('/healthz', async () => ({ ok: true }));
   app.get('/api/v1/outbox', { preHandler: guard(app, ctx, 'owner') }, async () => {
     if (ctx.cfg.NODE_ENV === 'production') throw new HttpError(404, 'Not found.', 'not_found');
@@ -78,7 +85,7 @@ export async function buildApp(ctx: Ctx, loggerInstance: any): Promise<FastifyIn
   if (fs.existsSync(path.join(dist, 'index.html'))) {
     await app.register(fastifyStatic, { root: dist, wildcard: false, index: 'index.html', setHeaders: (res, p) => { if (p.includes('/assets/')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); } });
     app.setNotFoundHandler((req, reply) => {
-      if (req.method === 'GET' && !req.url.startsWith('/api/') && !req.url.startsWith('/device/') && !req.url.startsWith('/blob/')) return reply.header('Cache-Control', 'no-cache').type('text/html').send(fs.createReadStream(path.join(dist, 'index.html')));
+      if (req.method === 'GET' && !req.url.startsWith('/api/') && !req.url.startsWith('/device/') && !req.url.startsWith('/blob/') && req.url !== '/email-mark.png') return reply.header('Cache-Control', 'no-cache').type('text/html').send(fs.createReadStream(path.join(dist, 'index.html')));
       return reply.code(404).send({ error: { message: 'Not found.', code: 'not_found' } });
     });
   } else app.log.warn(`Web app not found at ${dist}; serving the API only. Run \`npm run build -w @churchscreens/web\`.`);

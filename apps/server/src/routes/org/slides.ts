@@ -7,6 +7,7 @@ import type { Ctx } from '../../context.js';
 import type { SlideDoc, SlideFields, AssetDoc } from '../../db.js';
 import { HttpError, bad, forbidden, guard, isAdmin, notFound, type OrgAuth } from '../../http.js';
 import { audit } from '../../audit.js';
+import type { EmailContent } from '../../emailTemplate.js';
 import { IdParam, changed, getOwned, toOid, blobUrl } from './util.js';
 import { assetsJson } from './assets.js';
 
@@ -170,7 +171,8 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
   async function notifyAdmins(oa: OrgAuth, s: SlideDoc, what: string) {
     const ms = await ctx.d.c.memberships.find({ orgId: oa.org._id, role: { $in: ['owner', 'admin'] } }).toArray();
     const us = await ctx.d.c.users.find({ _id: { $in: ms.map((m) => m.userId) } }).toArray();
-    await ctx.mail.send(us.map((u) => u.email), `${oa.actor.name} submitted “${s.pendingRevision?.title ?? s.title}” for approval`, `${what}: “${s.pendingRevision?.title ?? s.title}” is waiting for your approval.\n\nReview it: ${ctx.cfg.PUBLIC_URL}/slides/${s._id}`);
+    const title = s.pendingRevision?.title ?? s.title;
+    await ctx.mail.send(us.map((u) => u.email), `${oa.actor.name} submitted “${title}” for approval`, { preheader: `${what}: “${title}” is waiting for your approval.`, heading: 'A slide needs your approval', paragraphs: [`{b}${oa.actor.name}{/b} submitted a slide for review.`], details: [{ label: 'Slide', value: title }, { label: 'Type', value: what }, { label: 'Submitted by', value: oa.actor.name }], button: { label: 'Review the slide', url: `${ctx.cfg.PUBLIC_URL}/slides/${s._id}` } });
   }
 
   r.post('/slides/:id/submit', { preHandler: editor, schema: { params: IdParam } }, async (req) => {
@@ -196,7 +198,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
       await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: set, $unset: { pendingRevision: '' } });
     } else await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'published', publishedAt: now, reviewedBy: oa.actor.userId, reviewedAt: now, updatedAt: now, reviewNote: null } });
   };
-  const tellSubmitter = async (oa: OrgAuth, id: string | null | undefined, subject: string, body: string) => {
+  const tellSubmitter = async (oa: OrgAuth, id: string | null | undefined, subject: string, body: EmailContent) => {
     if (!id) return; const u = await ctx.d.c.users.findOne({ _id: toOid(id) }); if (u && String(u._id) !== oa.actor.userId) await ctx.mail.send(u.email, subject, body);
   };
 
@@ -206,7 +208,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     const by = s.pendingRevision?.submittedBy ?? s.submittedBy;
     await applyApproval(oa, s);
     await audit(ctx, oa.org._id, oa.actor, 'slide.approve', { type: 'slide', id: String(s._id), name: s.title });
-    await tellSubmitter(oa, by, `“${s.pendingRevision?.title ?? s.title}” was approved`, `${oa.actor.name} approved your ${s.pendingRevision ? 'changes to' : 'slide'} “${s.pendingRevision?.title ?? s.title}”. It is live.`);
+    await tellSubmitter(oa, by, `“${s.pendingRevision?.title ?? s.title}” was approved`, { preheader: 'It is live.', heading: 'Your slide was approved', paragraphs: [`{b}${oa.actor.name}{/b} approved your ${s.pendingRevision ? 'changes to' : 'slide'} {b}“${s.pendingRevision?.title ?? s.title}”{/b}. It is live.`], button: { label: 'View the slide', url: `${ctx.cfg.PUBLIC_URL}/slides/${s._id}` } });
     changed(ctx, oa, 'slide');
     return { ok: true };
   });
@@ -217,7 +219,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     if (s.status === 'pending') await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'draft', reviewNote: req.body.note, reviewedBy: oa.actor.userId, reviewedAt: now, updatedAt: now } });
     else await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { reviewNote: req.body.note, reviewedBy: oa.actor.userId, reviewedAt: now, updatedAt: now }, $unset: { pendingRevision: '' } });
     await audit(ctx, oa.org._id, oa.actor, 'slide.reject', { type: 'slide', id: String(s._id), name: s.title }, { note: req.body.note });
-    await tellSubmitter(oa, by, `“${s.title}” needs changes`, `${oa.actor.name} sent back “${s.title}”:\n\n${req.body.note}\n\nOpen it: ${ctx.cfg.PUBLIC_URL}/slides/${s._id}`);
+    await tellSubmitter(oa, by, `“${s.title}” needs changes`, { preheader: `${oa.actor.name} sent back “${s.title}”.`, heading: 'Changes requested', paragraphs: [`{b}${oa.actor.name}{/b} sent back {b}“${s.title}”{/b} with a note:`], quote: { label: `Note from ${oa.actor.name}`, text: req.body.note }, button: { label: 'Open the slide', url: `${ctx.cfg.PUBLIC_URL}/slides/${s._id}` } });
     changed(ctx, oa, 'slide');
     return { ok: true };
   });

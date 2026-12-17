@@ -93,7 +93,7 @@ export async function checkScreens(ctx: Ctx) {
         const admins = await ctx.d.c.memberships.find({ orgId: s.orgId, role: { $in: ['owner', 'admin'] } }).toArray();
         const users = await ctx.d.c.users.find({ _id: { $in: admins.map((m) => m.userId) } }).toArray();
         const mins = Math.round((now - s.lastSeen.getTime()) / 60000);
-        await ctx.mail.send(users.map((u) => u.email), `${s.name} is offline`, `${s.name} hasn't checked in for ${mins} minutes, and it is in the middle of a scheduled block (${seg.playlistName ?? 'playlist'}).\n\nOpen the dashboard: ${ctx.cfg.PUBLIC_URL}/`);
+        await ctx.mail.send(users.map((u) => u.email), `${s.name} is offline`, { preheader: `${s.name} hasn't checked in for ${mins} minutes.`, heading: `${s.name} is offline`, paragraphs: [`{b}${s.name}{/b} hasn't checked in for ${mins} minutes, and it is in the middle of a scheduled block.`, 'Check that the player is running and the device is on the network.'], details: [{ label: 'Screen', value: s.name }, { label: 'Playing', value: seg.playlistName ?? 'Playlist' }, { label: 'Last seen', value: `${mins} minutes ago` }], button: { label: 'Open the dashboard', url: `${ctx.cfg.PUBLIC_URL}/` } });
         await audit(ctx, s.orgId, { kind: 'system' }, 'screen.offline', { type: 'screen', id: String(s._id), name: s.name });
       }
     }

@@ -1,0 +1,14 @@
+// Renders every transactional email with sample data to /tmp/ui/emails/*.html (screenshot them with tools/email-shots.mjs).
+import fs from 'node:fs';
+import { renderEmail, type EmailContent } from '../apps/server/src/emailTemplate.ts';
+const U = process.env.PUBLIC_URL ?? 'http://localhost:8080';
+const samples: Record<string, EmailContent> = {
+  'magic-link': { preheader: 'Your sign-in link works once and expires in 15 minutes.', heading: 'Sign in to ChurchScreens', paragraphs: ['Hi Noah, use the button below to sign in. The link works once and expires in 15 minutes.'], button: { label: 'Sign in', url: `${U}/magic?token=Zk3x9Qm2vL8pT4wY7nB1cD6fH0jR5sA` }, footnote: "If you didn't ask for this, you can safely ignore this email." },
+  invitation: { heading: 'You’re invited to Grace Community Church', paragraphs: ['{b}Noah Prail{/b} invited you to help with the screens at {b}Grace Community Church{/b} as an editor.'], details: [{ label: 'Church', value: 'Grace Community Church' }, { label: 'Your role', value: 'Editor' }], button: { label: 'Accept the invitation', url: `${U}/invite/Zk3x9Qm2vL8pT4wY7nB1cD6fH0jR5sA` }, footnote: 'This invitation expires in 7 days. If you weren’t expecting it, you can ignore this email.' },
+  'approval-requested': { heading: 'A slide needs your approval', paragraphs: ['{b}Maria Lopez{/b} submitted a slide for review.'], details: [{ label: 'Slide', value: 'Christmas Eve Candlelight Service' }, { label: 'Type', value: 'New slide' }, { label: 'Submitted by', value: 'Maria Lopez' }], button: { label: 'Review the slide', url: `${U}/slides/6b244e394e94ac4625182328` } },
+  approved: { heading: 'Your slide was approved', paragraphs: ['{b}Noah Prail{/b} approved your slide {b}“Christmas Eve Candlelight Service”{/b}. It is live.'], button: { label: 'View the slide', url: `${U}/slides/6b244e394e94ac4625182328` } },
+  rejected: { heading: 'Changes requested', paragraphs: ['{b}Noah Prail{/b} sent back {b}“Winter Coat Drive”{/b} with a note:'], quote: { label: 'Note from Noah Prail', text: 'The date is cut off on the right edge. Can you move the text in a bit and resubmit?' }, button: { label: 'Open the slide', url: `${U}/slides/6b244e394e94ac4625182328` } },
+  'screen-offline': { heading: 'Lobby TV is offline', paragraphs: ['{b}Lobby TV{/b} hasn’t checked in for 7 minutes, and it is in the middle of a scheduled block.', 'Check that the player is running and the device is on the network.'], details: [{ label: 'Screen', value: 'Lobby TV' }, { label: 'Playing', value: 'Pre-service loop' }, { label: 'Last seen', value: '7 minutes ago' }], button: { label: 'Open the dashboard', url: `${U}/` } },
+};
+for (const [k, c] of Object.entries(samples)) { const { html, text } = renderEmail(c, { publicUrl: U }); fs.writeFileSync(`/tmp/ui/emails/${k}.html`, html); fs.writeFileSync(`/tmp/ui/emails/${k}.txt`, text); }
+console.log(Object.keys(samples).join(' '));

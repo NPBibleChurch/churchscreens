@@ -79,7 +79,7 @@ export async function settingsRoutes(app: FastifyInstance, ctx: Ctx) {
     const token = randomToken(32);
     await ctx.d.c.invitations.insertOne({ _id: new ObjectId(), orgId: org._id, email, role: b.role, locationIds: b.locationIds, tokenHash: hashToken(token), invitedBy: new ObjectId(actor.userId), expiresAt: new Date(Date.now() + 7 * 86400_000), createdAt: new Date() });
     const link = `${ctx.cfg.PUBLIC_URL}/invite/${token}`;
-    await ctx.mail.send(email, `${actor.name} invited you to ${org.name} on ChurchScreens`, `${actor.name} invited you to help with the screens at ${org.name} as ${b.role === 'admin' ? 'an' : 'a'} ${b.role}.\n\nAccept the invitation (it expires in 7 days):\n${link}`);
+    await ctx.mail.send(email, `${actor.name} invited you to ${org.name} on ChurchScreens`, { preheader: `Join ${org.name} on ChurchScreens.`, heading: `You’re invited to ${org.name}`, paragraphs: [`{b}${actor.name}{/b} invited you to help with the screens at {b}${org.name}{/b} as ${b.role === 'admin' ? 'an' : 'a'} ${b.role}.`], details: [{ label: 'Church', value: org.name }, { label: 'Your role', value: b.role[0].toUpperCase() + b.role.slice(1) }], button: { label: 'Accept the invitation', url: link }, footnote: 'This invitation expires in 7 days. If you weren’t expecting it, you can ignore this email.' });
     await audit(ctx, org._id, actor, 'member.invite', { type: 'user', name: email }, { role: b.role });
     return { ok: true, link: ctx.cfg.NODE_ENV === 'production' ? undefined : link };
   });

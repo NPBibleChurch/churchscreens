@@ -34,7 +34,7 @@ export class Timelines {
     const timezone = loc?.timezone || org.timezone;
 
     const [slideDocs, playlists, schedules] = await Promise.all([
-      c.slides.find({ orgId, status: 'published' }).toArray(),
+      c.slides.find({ orgId, status: 'published', pausedAt: null }).toArray(),
       c.playlists.find({ orgId }).toArray(),
       c.schedules.find({ orgId }).toArray(),
     ]);

@@ -46,7 +46,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
 
   const statusesOf = (s: SlideDoc): string[] => {
     if (s.status === 'archived') return ['archived'];
-    if (s.status === 'published') { const out = ['live']; if (s.pendingRevision?.submittedAt) out.push('editPending'); else if (s.pendingRevision) out.push('draft'); return out; }
+    if (s.status === 'published') { const out = [s.pausedAt ? 'paused' : 'live']; if (s.pendingRevision?.submittedAt) out.push('editPending'); else if (s.pendingRevision) out.push('draft'); return out; }
     return [s.status];
   };
   const assetFor = async (ids: string[]) => {
@@ -69,7 +69,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     return {
       id: String(s._id), title: s.title, kicker: s.kicker ?? null, assetId: s.assetId, durationSec: s.durationSec ?? null, fit: s.fit, window: s.window, windowText: s.status === 'archived' && (s.window as any)?.endsAt ? `Ended ${humanDateTime((s.window as any).endsAt, tz).replace(/^\w+, /, '').replace(/ at .*/, '')}` : formatWindow(s.window as any, tz), tags: s.tags,
       status: s.status, statuses: statusesOf(s), asset: a ? { id: a.id, type: a.type, name: a.name, status: a.status, posterUrl: a.posterUrl, previewUrl: a.previewUrl, meta: a.meta } : null,
-      playlists: extras.plNames(s), inWindowNow: s.status === 'published' ? isInWindow(s.window as any, Date.now(), tz) : false,
+      playlists: extras.plNames(s), paused: !!s.pausedAt, mine: s.createdBy === oa.actor.userId, inWindowNow: s.status === 'published' && !s.pausedAt ? isInWindow(s.window as any, Date.now(), tz) : false,
       hasPendingRevision: !!s.pendingRevision, pendingSubmitted: !!s.pendingRevision?.submittedAt,
       submittedBy: extras.users?.get(s.submittedBy ?? '') ?? null, submittedAt: (s as any).submittedAt ? new Date((s as any).submittedAt).toISOString() : null, reviewNote: s.reviewNote ?? null, createdBy: extras.users?.get(s.createdBy) ?? null, updatedAt: s.updatedAt.toISOString(), publishedAt: s.publishedAt?.toISOString() ?? null,
     };
@@ -231,11 +231,26 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
   r.post('/slides/:id/archive', { preHandler: editor, schema: { params: IdParam } }, async (req) => {
     const oa = req.oa!; const s = await getOwned(ctx.d.c.slides, req.params.id, oa, 'That slide');
     if (!isAdmin(oa.role) && s.createdBy !== oa.actor.userId) throw forbidden('Editors can take down their own slides. Ask an admin to archive this one.');
-    await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'archived', archivedAt: new Date(), updatedAt: new Date() }, $unset: { pendingRevision: '' } });
+    await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'archived', archivedAt: new Date(), updatedAt: new Date() }, $unset: { pendingRevision: '', pausedAt: '', pausedBy: '' } });
     await audit(ctx, oa.org._id, oa.actor, 'slide.archive', { type: 'slide', id: String(s._id), name: s.title });
     changed(ctx, oa, 'slide');
     return { ok: true };
   });
+  // Pause keeps a published slide approved and in its playlists but stops it playing; resume puts it back. Like archive,
+  // editors can do this to their own slides and admins to any.
+  const setPaused = (pause: boolean) => async (req: any) => {
+    const oa = req.oa!; const s = await getOwned(ctx.d.c.slides, req.params.id, oa, 'That slide');
+    if (s.status !== 'published') throw new HttpError(409, 'Only a published slide can be paused.', 'not_published');
+    if (!isAdmin(oa.role) && s.createdBy !== oa.actor.userId) throw forbidden(`Editors can ${pause ? 'pause' : 'resume'} their own slides. Ask an admin to ${pause ? 'pause' : 'resume'} this one.`);
+    if (pause === !!s.pausedAt) return { ok: true };
+    const now = new Date();
+    await ctx.d.c.slides.updateOne({ _id: s._id }, pause ? { $set: { pausedAt: now, pausedBy: oa.actor.userId, updatedAt: now } } : { $set: { updatedAt: now }, $unset: { pausedAt: '', pausedBy: '' } });
+    await audit(ctx, oa.org._id, oa.actor, pause ? 'slide.pause' : 'slide.resume', { type: 'slide', id: String(s._id), name: s.title });
+    changed(ctx, oa, 'slide');
+    return { ok: true };
+  };
+  r.post('/slides/:id/pause', { preHandler: editor, schema: { params: IdParam } }, setPaused(true));
+  r.post('/slides/:id/resume', { preHandler: editor, schema: { params: IdParam } }, setPaused(false));
   r.post('/slides/:id/restore', { preHandler: admin, schema: { params: IdParam } }, async (req) => {
     const oa = req.oa!; const s = await getOwned(ctx.d.c.slides, req.params.id, oa, 'That slide');
     await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'draft', updatedAt: new Date() }, $unset: { archivedAt: '' } });
@@ -254,13 +269,13 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   // Bulk: tag, archive, extend, expire, publish. Anything that changes what is live is admin-only.
-  r.post('/slides/bulk', { preHandler: editor, schema: { body: z.object({ ids: z.array(z.string()).min(1).max(200), action: z.enum(['tag', 'untag', 'archive', 'extend', 'expire', 'publish']), tags: z.array(z.string().trim().min(1).max(40)).optional(), extendDays: z.number().int().min(1).max(3650).optional() }) } }, async (req) => {
+  r.post('/slides/bulk', { preHandler: editor, schema: { body: z.object({ ids: z.array(z.string()).min(1).max(200), action: z.enum(['tag', 'untag', 'archive', 'extend', 'expire', 'publish', 'pause', 'resume']), tags: z.array(z.string().trim().min(1).max(40)).optional(), extendDays: z.number().int().min(1).max(3650).optional() }) } }, async (req) => {
     const oa = req.oa!; const b = req.body; const slides = await ctx.d.c.slides.find({ _id: { $in: b.ids.map((i) => toOid(i)) }, orgId: oa.org._id }).toArray();
     if (!slides.length) throw notFound('Those slides');
-    if (b.action !== 'archive' && !isAdmin(oa.role)) throw forbidden('Only an admin can change what is live. Editors can archive their own slides.');
+    if (!['archive', 'pause', 'resume'].includes(b.action) && !isAdmin(oa.role)) throw forbidden('Only an admin can change what is live. Editors can pause, resume or archive their own slides.');
     let n = 0; const now = new Date();
     for (const s of slides) {
-      if (b.action === 'archive') { if (!isAdmin(oa.role) && s.createdBy !== oa.actor.userId) continue; await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'archived', archivedAt: now, updatedAt: now } }); }
+      if (b.action === 'archive') { if (!isAdmin(oa.role) && s.createdBy !== oa.actor.userId) continue; await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'archived', archivedAt: now, updatedAt: now }, $unset: { pausedAt: '', pausedBy: '' } }); }
       else if (b.action === 'tag') await ctx.d.c.slides.updateOne({ _id: s._id }, { $addToSet: { tags: { $each: b.tags ?? [] } }, $set: { updatedAt: now } });
       else if (b.action === 'untag') await ctx.d.c.slides.updateOne({ _id: s._id }, { $pull: { tags: { $in: b.tags ?? [] } }, $set: { updatedAt: now } } as any);
       else if (b.action === 'extend') {
@@ -268,6 +283,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
         w.endsAt = new Date(Math.max(base.getTime(), now.getTime()) + (b.extendDays ?? 7) * 86400_000).toISOString();
         await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { window: w, updatedAt: now } });
       } else if (b.action === 'expire') { const w: any = { ...(s.window as any), endsAt: now.toISOString() }; await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { window: w, updatedAt: now } }); }
+      else if (b.action === 'pause' || b.action === 'resume') { if (!isAdmin(oa.role) && s.createdBy !== oa.actor.userId) continue; if (b.action === 'pause') { if (s.status !== 'published') continue; await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { pausedAt: now, pausedBy: oa.actor.userId, updatedAt: now } }); } else await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { updatedAt: now }, $unset: { pausedAt: '', pausedBy: '' } }); }
       else if (b.action === 'publish') { if (s.status === 'archived') continue; await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'published', publishedAt: now, reviewedBy: oa.actor.userId, reviewedAt: now, updatedAt: now } }); }
       n++;
       await audit(ctx, oa.org._id, oa.actor, `slide.bulk.${b.action}`, { type: 'slide', id: String(s._id), name: s.title });
@@ -280,7 +296,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
   r.get('/slides/calendar', { preHandler: any, schema: { querystring: z.object({ from: z.string(), to: z.string() }) } }, async (req) => {
     const oa = req.oa!; const from = Date.parse(req.query.from); const to = Date.parse(req.query.to);
     const slides = await ctx.d.c.slides.find({ orgId: oa.org._id, status: 'published' }).toArray();
-    return slides.map((s) => { const w: any = s.window ?? {}; return { id: String(s._id), title: s.title, startsAt: w.startsAt ?? null, endsAt: w.endsAt ?? null, daysOfWeek: w.daysOfWeek ?? null, timeOfDay: w.timeOfDay ?? null }; })
+    return slides.map((s) => { const w: any = s.window ?? {}; return { id: String(s._id), title: s.title, paused: !!s.pausedAt, startsAt: w.startsAt ?? null, endsAt: w.endsAt ?? null, daysOfWeek: w.daysOfWeek ?? null, timeOfDay: w.timeOfDay ?? null }; })
       .filter((s) => (!s.endsAt || Date.parse(s.endsAt) >= from) && (!s.startsAt || Date.parse(s.startsAt) <= to));
   });
   void SlideWindow; void blobUrl; void ({} as AssetDoc);

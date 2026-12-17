@@ -172,6 +172,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 // ---------- slides / assets ----------
 export const STATUS_BADGE: Record<string, { tone: any; label: string }> = {
   live: { tone: 'live', label: 'Live' },
+  paused: { tone: 'pending', label: 'Paused' },
   pending: { tone: 'pending', label: 'Pending' },
   editPending: { tone: 'pending', label: 'Edit pending' },
   draft: { tone: 'neutral', label: 'Draft' },

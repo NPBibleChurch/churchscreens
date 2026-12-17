@@ -149,7 +149,8 @@ export async function settingsRoutes(app: FastifyInstance, ctx: Ctx) {
     const screenRows = await Promise.all(screens.map((s) => screenJson(ctx, s, { locations, now })));
     const slides = await ctx.d.c.slides.find({ orgId: org._id }).toArray();
     const playlists = await ctx.d.c.playlists.find({ orgId: org._id }).toArray();
-    const published = slides.filter((s) => s.status === 'published');
+    const published = slides.filter((s) => s.status === 'published' && !s.pausedAt);
+    const pausedCount = slides.filter((s) => s.status === 'published' && s.pausedAt).length;
     const pendingNew = slides.filter((s) => s.status === 'pending');
     const pendingEdits = slides.filter((s) => s.status === 'published' && s.pendingRevision?.submittedAt);
     const queue = [...pendingNew.map((s) => ({ s, kind: 'new' as const, at: s.submittedAt ?? s.updatedAt, by: s.submittedBy })), ...pendingEdits.map((s) => ({ s, kind: 'edit' as const, at: s.pendingRevision!.submittedAt!, by: s.pendingRevision!.submittedBy }))].sort((a, b) => +a.at - +b.at);
@@ -170,7 +171,7 @@ export async function settingsRoutes(app: FastifyInstance, ctx: Ctx) {
       stats: {
         screensOnline: { online, total: paired, note: offlineNames.length ? `${offlineNames[0].name} offline for ${relativeTime(offlineNames[0].lastSeen, now.getTime()).replace(' ago', '')}` : paired ? 'All screens checking in' : 'No screens paired yet' },
         pending: { count: queue.length, note: queue.length ? `Oldest submitted ${relativeTime(queue[0].at, now.getTime())}` : 'Nothing waiting' },
-        liveSlides: { count: published.length, note: `Across ${playlists.length} playlist${playlists.length === 1 ? '' : 's'}` },
+        liveSlides: { count: published.length, note: `Across ${playlists.length} playlist${playlists.length === 1 ? '' : 's'}${pausedCount ? ` · ${pausedCount} paused` : ''}` },
         expiring: { count: expiring.length, note: expiring.slice(0, 2).map((e) => e.s.title).join(', ') || 'Nothing ending soon' },
       },
       screens: screenRows,

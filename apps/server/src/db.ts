@@ -33,6 +33,8 @@ export interface SlideDoc extends SlideFields {
   pendingRevision?: (Partial<SlideFields> & { submittedAt?: Date | null; submittedBy: string }) | null;
   submittedBy?: string | null; submittedAt?: Date | null; reviewedBy?: string | null; reviewedAt?: Date | null; reviewNote?: string | null;
   createdBy: string; createdAt: Date; updatedAt: Date; publishedAt?: Date | null; archivedAt?: Date | null;
+  /** Set while a published slide is paused: it stays approved and in its playlists but does not play. */
+  pausedAt?: Date | null; pausedBy?: string | null;
 }
 export interface PlaylistDoc { _id: Id; orgId: Id; name: string; items: ({ kind: 'slide'; slideId: string } | { kind: 'tag'; tag: string })[]; order: 'manual' | 'shuffle'; createdAt: Date; updatedAt: Date }
 export interface ScreenGroupDoc { _id: Id; orgId: Id; name: string; locationId?: string | null; createdAt: Date }

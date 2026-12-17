@@ -106,6 +106,19 @@ describe.skipIf(!reachable)('server API', () => {
     expect(s.status).toBe('online');
   });
 
+  it('pauses a live slide so screens skip it, and resumes it', async () => {
+    const auth = { authorization: `Bearer ${token}` };
+    expect((await call('POST', `/api/v1/slides/${slideId}/pause`)).statusCode).toBe(200);
+    expect((await call('GET', `/api/v1/slides/${slideId}`)).json().statuses).toEqual(['paused']);
+    let m = '';
+    for (let i = 0; i < 20; i++) { m = (await app.inject({ method: 'GET', url: '/device/v1/manifest', headers: auth })).body; if (!m.includes('"Welcome"')) break; await new Promise((r) => setTimeout(r, 250)); }
+    expect(m).not.toContain('"Welcome"');
+    expect((await call('POST', `/api/v1/slides/${slideId}/resume`)).statusCode).toBe(200);
+    expect((await call('GET', `/api/v1/slides/${slideId}`)).json().statuses).toEqual(['live']);
+    for (let i = 0; i < 20; i++) { m = (await app.inject({ method: 'GET', url: '/device/v1/manifest', headers: auth })).body; if (m.includes('"Welcome"')) break; await new Promise((r) => setTimeout(r, 250)); }
+    expect(m).toContain('"Welcome"');
+  });
+
   it('changes the manifest ETag when the schedule changes, and revokes the device on unpair', async () => {
     const auth = { authorization: `Bearer ${token}` };
     const before = (await app.inject({ method: 'GET', url: '/device/v1/manifest', headers: auth })).headers.etag;

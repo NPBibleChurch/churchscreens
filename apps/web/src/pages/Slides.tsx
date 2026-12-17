@@ -63,6 +63,8 @@ export function SlidesPage() {
           {can('admin') && <><Button size="sm" onClick={() => bulk('extend', { extendDays: 7 })}>Extend 1 week</Button>
             <Button size="sm" onClick={() => { const t = prompt('Add tag to selected slides'); if (t) bulk('tag', { tags: [t] }); }}>Add tag</Button>
             <Button size="sm" onClick={async () => { if (await confirm('End these slides now?', 'Their run window will end immediately. They stay in the library.', 'End now')) bulk('expire'); }}>End now</Button></>}
+          <Button size="sm" onClick={() => bulk('pause')}>Pause</Button>
+          <Button size="sm" onClick={() => bulk('resume')}>Resume</Button>
           <Button size="sm" variant="danger" onClick={async () => { if (await confirm(`Archive ${sel.size} slide${sel.size === 1 ? '' : 's'}?`, 'They stop playing everywhere. You can restore them later.', 'Archive')) bulk('archive'); }}>Archive</Button>
           <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>Clear</Button>
         </div>

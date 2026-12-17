@@ -41,6 +41,11 @@ function ReviewView({ slide: s }: { slide: any }) {
   const proposedAsset = isEdit ? rev.asset : s.asset;
   const who = (isEdit ? rev.submittedByName : s.submittedBy) ?? 'Someone';
   const when = relativeTime(isEdit ? rev.submittedAt : s.submittedAt);
+  const setPaused = async (pause: boolean) => {
+    setBusy(true);
+    try { await oapi.post(`/slides/${s.id}/${pause ? 'pause' : 'resume'}`); toast(pause ? 'Paused. It stays in its playlists but won’t play.' : 'Resumed. It plays again.'); await qc.invalidateQueries({ queryKey: ['o'] }); }
+    catch (e: any) { toast(e.message ?? 'That didn’t work.', 'offline'); } finally { setBusy(false); }
+  };
   const act = async (kind: 'approve' | 'reject') => {
     if (kind === 'reject' && !note.trim()) { toast('Add a note so they know what to change.', 'offline'); return; }
     setBusy(true);
@@ -104,7 +109,7 @@ function ReviewView({ slide: s }: { slide: any }) {
               </div>
             </div>
           </Card>
-          <p className="caption text-faint">Need to adjust it yourself first? <a className="font-semibold text-pine-ink underline" href={`/slides/${s.id}?edit=1`}>Edit this slide</a>.</p>
+          <p className="caption text-faint">Need to adjust it yourself first? <a className="font-semibold text-pine-ink underline" href={`/slides/${s.id}?edit=1`}>Edit this slide</a>.{s.status === 'published' && (s.paused ? <> This slide is paused. <button type="button" className="font-semibold text-pine-ink underline" disabled={busy} onClick={() => setPaused(false)}>Resume playing</button>.</> : <> Or <button type="button" className="font-semibold text-pine-ink underline" disabled={busy} onClick={() => setPaused(true)}>pause it</button> until you’ve decided.</>)}</p>
         </div>
       </div>
     </>
@@ -186,6 +191,7 @@ function EditView({ slide }: { slide?: any }) {
       {locked && <Banner tone="info" title="Waiting for approval">An admin is reviewing this slide. You can edit it again once it has been reviewed.</Banner>}
       {!isNew && slide.pendingRevision && !slide.pendingSubmitted && !admin && <Banner tone="info" title="Your edit isn’t submitted yet">The live version keeps playing until an admin approves your changes.</Banner>}
       {!isNew && slide.pendingSubmitted && !admin && status === 'published' && <Banner tone="pending" title="Edit waiting for approval">An admin will review your changes. The live version keeps playing.</Banner>}
+      {!isNew && status === 'published' && slide.paused && <Banner tone="pending" title="This slide is paused">It stays approved and in its playlists, but screens skip it until it’s resumed.</Banner>}
       {archived && <Banner tone="info" title="This slide is archived">Restore it to edit or publish it.</Banner>}
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-col gap-6" style={{ flex: '2 1 520px' }}>
@@ -262,6 +268,9 @@ function EditView({ slide }: { slide?: any }) {
                     : (isNew || status === 'draft' || (status === 'published' && !slide.pendingSubmitted)) && <Button variant="primary" disabled={busy || !valid} onClick={() => save('submit')}>Submit for approval</Button>}
                 </>
               )}
+              {!isNew && status === 'published' && (admin || slide.mine) && (slide.paused
+                ? <Button variant="primary" icon="approve" disabled={busy} onClick={() => post('resume', 'Resumed. It plays again.')}>Resume playing</Button>
+                : <Button disabled={busy} onClick={() => post('pause', 'Paused. It stays in its playlists but won’t play.')}>Pause</Button>)}
               {!isNew && !archived && <Button disabled={busy} onClick={async () => { if (await confirm('Archive this slide?', 'It stops playing everywhere. You can restore it later.', 'Archive')) post('archive', 'Archived.', '/slides'); }}>Archive</Button>}
               {archived && admin && <Button variant="primary" disabled={busy} onClick={() => post('restore', 'Restored as a draft.')}>Restore</Button>}
               {!isNew && admin && (status === 'draft' || archived) && <Button variant="danger" disabled={busy} onClick={async () => { if (await confirm('Delete this slide?', 'This can’t be undone.', 'Delete')) run(async () => { await oapi.del(`/slides/${slide.id}`); await done('Deleted.', '/slides'); }); }}>Delete</Button>}

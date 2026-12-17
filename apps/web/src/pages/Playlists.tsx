@@ -122,7 +122,7 @@ function Editor({ id, onDeleted }: { id: string; onDeleted: () => void }) {
                   {it.kind === 'slide' ? <Thumb asset={s?.asset ?? (s?.posterUrl ? { previewUrl: s.posterUrl } : null)} className="w-20 shrink-0 rounded-sm" /> : <span className="flex h-[45px] w-20 shrink-0 items-center justify-center rounded-sm bg-pine-soft text-pine-ink"><Ico name="tag" /></span>}
                   <div className="flex min-w-0 grow flex-col">
                     <span className="body-strong truncate">{it.kind === 'slide' ? (s?.title ?? 'Missing slide') : `Every slide tagged “${it.tag}”`}</span>
-                    <span className="caption text-faint">{it.kind === 'slide' ? (s?.status && s.status !== 'published' ? `Not playing: ${s.status}` : 'Slide') : 'Tag rule · updates as slides are published'}</span>
+                    <span className="caption text-faint">{it.kind === 'slide' ? (s?.status && s.status !== 'published' ? `Not playing: ${s.status}` : s?.paused ? 'Not playing: paused' : 'Slide') : 'Tag rule · updates as slides are published'}</span>
                   </div>
                   {admin && <div className="flex"><IconButton name="chevron-up" label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)} /><IconButton name="chevron-down" label="Move down" disabled={i === items.length - 1} onClick={() => move(i, i + 1)} /><IconButton name="trash" label="Remove" danger onClick={() => edit(() => setItems(items.filter((_, j) => j !== i)))} /></div>}
                 </li>

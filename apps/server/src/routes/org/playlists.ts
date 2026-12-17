@@ -30,7 +30,7 @@ export async function playlistRoutes(app: FastifyInstance, ctx: Ctx) {
 
   r.get('/playlists', { preHandler: any }, async (req) => {
     const oa = req.oa!; const pls = await ctx.d.c.playlists.find({ orgId: oa.org._id }).sort({ name: 1 }).toArray();
-    const slides = await ctx.d.c.slides.find({ orgId: oa.org._id, status: 'published' }).toArray();
+    const slides = await ctx.d.c.slides.find({ orgId: oa.org._id, status: 'published', pausedAt: null }).toArray();
     const screens = await ctx.d.c.screens.find({ orgId: oa.org._id }).toArray();
     return pls.map((p) => {
       const matched = new Set<string>();
@@ -79,7 +79,7 @@ export async function playlistRoutes(app: FastifyInstance, ctx: Ctx) {
     const oa = req.oa!; const p = await getOwned(ctx.d.c.playlists, req.params.id, oa, 'That playlist');
     const at = req.query.at ? Date.parse(req.query.at) : Date.now();
     if (isNaN(at)) throw bad('That time is not valid.');
-    const slideDocs = await ctx.d.c.slides.find({ orgId: oa.org._id, status: { $in: ['published'] } }).toArray();
+    const slideDocs = await ctx.d.c.slides.find({ orgId: oa.org._id, status: { $in: ['published'] }, pausedAt: null }).toArray();
     const assets = await ctx.d.c.assets.find({ _id: { $in: slideDocs.map((s) => toOid(s.assetId)) } }).toArray();
     const slides: CompilerSlide[] = slideDocs.map((s) => { const a = assets.find((x) => String(x._id) === s.assetId); return { id: String(s._id), title: s.title, status: 'published', tags: s.tags, window: s.window as any, durationSec: s.durationSec ?? (a?.meta.durationSec ? Math.ceil(a.meta.durationSec) : oa.org.settings.defaultSlideDurationSec), fit: s.fit, kind: a?.type ?? 'image', rendition: null, assetId: s.assetId }; });
     const tz = req.query.tz || oa.org.timezone;

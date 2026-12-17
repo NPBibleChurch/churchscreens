@@ -115,12 +115,8 @@ select:focus-visible { outline: 2px solid var(--pine); outline-offset: 1px; }
 .cs-switch input:checked + .cs-switch-track .cs-switch-thumb { transform: translateX(18px); background: #fff; }
 .cs-switch-track { margin-top: 1px; }
 
-/* Segmented control: true pill. */
-.cs-seg { border-radius: 999px; padding: 3px; gap: 2px; }
+/* Segmented control: original design-system look; just never stretch to fill a grid or flex cell. */
 .cs-seg { max-width: 100%; width: fit-content; justify-self: start; }
-.cs-seg-opt { border-radius: 999px; padding: 0 11px; min-height: 30px; transition: background-color .15s ease, color .15s ease; }
-.cs-seg-opt[aria-pressed="true"] { box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 0 0 1px var(--line); }
-.cs-seg-opt:not([aria-pressed="true"]):hover { color: var(--ink); }
 
 /* <details> disclosure rows: keep the marker, icon and label on one line. */
 details > summary { display: flex; align-items: center; gap: 8px; list-style: none; }

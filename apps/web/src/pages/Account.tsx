@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Badge, Banner, Button, Card, SegmentedControl, Select, TextField } from '../ds';
 import { Dialog, ErrorNote, PageHeader, Spinner, useConfirm, useToast } from '../ui';
 import { api, errMsg, oapi } from '../lib/api';
+import { NewOrgForm } from '../components/NewOrg';
 import { useSession, useTheme } from '../lib/session';
 
 export function AccountPage() {
@@ -17,6 +18,8 @@ export function AccountPage() {
   const [totp, setTotp] = React.useState<null | { secret: string; uri: string }>(null);
   const [code, setCode] = React.useState('');
   const [pw, setPw] = React.useState('');
+  const [confirm, confirmNode] = useConfirm();
+  const [newOrg, setNewOrg] = React.useState(false);
   const run = async (fn: () => Promise<any>, ok: string) => { setErr(''); try { await fn(); toast(ok); await qc.invalidateQueries({ queryKey: ['me'] }); } catch (e) { setErr(errMsg(e)); } };
   return (
     <>
@@ -30,6 +33,29 @@ export function AccountPage() {
           <div><Button variant="primary" onClick={() => run(() => api.patch('/auth/me', { name }), 'Profile saved.')}>Save profile</Button></div>
         </div>
       </Card>
+      {!me.mode.selfHosted && (
+        <Card title="Your churches">
+          <div className="flex flex-col gap-3">
+            <p className="body text-muted">You can belong to more than one church. Each has its own slides, screens and members.</p>
+            <ul className="flex flex-col divide-y divide-line">
+              {me.orgs.map((o) => (
+                <li key={o.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="flex min-w-0 flex-col"><span className="body-strong truncate">{o.name}</span><span className="caption text-faint" style={{ textTransform: 'capitalize' }}>{o.role}</span></div>
+                  <Button size="sm" variant="danger" onClick={async () => {
+                    if (!(await confirm(`Leave ${o.name}?`, 'You lose access to its slides and screens. An admin can invite you back. A church always keeps at least one owner.', 'Leave'))) return;
+                    try {
+                      await api.del(`/orgs/${o.slug}/members/me`);
+                      toast(`You left ${o.name}.`); localStorage.removeItem('cs-org'); window.location.assign('/');
+                    } catch (e) { toast(errMsg(e), 'offline'); }
+                  }}>Leave</Button>
+                </li>
+              ))}
+            </ul>
+            <div><Button onClick={() => setNewOrg(true)} icon="plus">Create another church</Button></div>
+          </div>
+          <Dialog open={newOrg} onClose={() => setNewOrg(false)} title="Create a church"><NewOrgForm onCancel={() => setNewOrg(false)} /></Dialog>
+        </Card>
+      )}
       <Card title="Appearance">
         <div className="flex flex-col gap-3">
           <p className="body text-muted">Choose how ChurchScreens looks on this device. System follows your computer’s setting.</p>
@@ -63,6 +89,7 @@ export function AccountPage() {
         )}
       </Card>
     </div>
+    {confirmNode}
     </>
   );
 }

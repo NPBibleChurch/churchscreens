@@ -2,7 +2,8 @@ import * as React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar, Logo, NavItem } from './ds';
-import { Ico } from './ui';
+import { Dialog, Ico } from './ui';
+import { NewOrgForm } from './components/NewOrg';
 import { api, oapi } from './lib/api';
 import { useLiveUpdates, useSession, useTheme, queryClient } from './lib/session';
 
@@ -20,6 +21,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { me, org, role, can, setOrgSlug } = useSession();
   const loc = useLocation();
   const nav = useNavigate();
+  const [creating, setCreating] = React.useState(false);
   useTheme(me.user!.theme); // applies the saved theme app-wide; it is changed on the Your account page
   const counts = useQuery({ queryKey: ['o', org?.id, 'slide-counts'], queryFn: () => oapi.get('/slides?limit=1'), enabled: !!org && can('admin') });
   const active = NAV.find((n) => n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to))?.id;
@@ -28,13 +30,15 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex min-h-full flex-col gap-6 px-3 py-5" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) onNavigate?.(); }}>
       <div className="flex flex-col gap-1 px-2">
         <Logo size={28} />
-        {me.mode.selfHosted || me.orgs.length < 2 ? (
+        {me.mode.selfHosted ? (
           <span className="caption text-faint" style={{ paddingLeft: 38 }}>{org?.name}</span>
         ) : (
-          <select aria-label="Organization" value={org?.slug} onChange={(e) => setOrgSlug(e.target.value)} className="caption rounded-sm border border-line bg-surface py-1 text-ink" style={{ marginLeft: 34 }}>
+          <select aria-label="Church" value={org?.slug} onChange={(e) => e.target.value === '__new' ? setCreating(true) : setOrgSlug(e.target.value)} className="caption rounded-sm border border-line bg-surface py-1 text-ink" style={{ marginLeft: 34, minHeight: 32, paddingTop: 4, paddingBottom: 4, maxWidth: 'calc(100% - 34px)' }}>
             {me.orgs.map((o) => <option key={o.id} value={o.slug}>{o.name}</option>)}
+            <option value="__new">＋ New church…</option>
           </select>
         )}
+        <Dialog open={creating} onClose={() => setCreating(false)} title="Create a church"><NewOrgForm onCancel={() => setCreating(false)} /></Dialog>
       </div>
       <nav aria-label="Main" className="flex flex-col" style={{ gap: 2 }}>
         {NAV.map((n) => (

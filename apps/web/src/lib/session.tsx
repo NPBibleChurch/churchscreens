@@ -18,9 +18,13 @@ const Ctx = React.createContext<{ me: Me; org: Me['orgs'][number] | null; role: 
 
 export function useMe() { return useQuery<Me>({ queryKey: ['me'], queryFn: () => api.get('/auth/me'), staleTime: 60_000 }); }
 
+/** The org slug in the address bar (/o/:slug/...), or null. */
+export function urlOrgSlug(): string | null { return window.location.pathname.match(/^\/o\/([^/]+)/)?.[1] ?? null; }
+
 export function SessionProvider({ me, children }: { me: Me; children: React.ReactNode }) {
   const qc = useQueryClient();
-  const [slug, setSlug] = React.useState(() => localStorage.getItem('cs-org') ?? '');
+  // Multi-tenant installs keep the org in the URL (/o/:slug/...); the router's basename already carries it.
+  const slug = urlOrgSlug() ?? localStorage.getItem('cs-org') ?? '';
   const org = me.orgs.find((o) => o.slug === slug) ?? me.orgs[0] ?? null;
   // Prefix must be in place before any child query runs, so set it during render.
   setOrgPrefix(me.mode.selfHosted || !org ? '' : `/orgs/${org.slug}`);
@@ -29,7 +33,8 @@ export function SessionProvider({ me, children }: { me: Me; children: React.Reac
     return {
       me, org, role,
       can: (r: Role) => RANK[role] >= RANK[r],
-      setOrgSlug: (s: string) => { localStorage.setItem('cs-org', s); setSlug(s); qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' }); },
+      // A full navigation to the other org's URL: nothing from the old org can linger in memory.
+      setOrgSlug: (s: string) => { localStorage.setItem('cs-org', s); window.location.assign(`/o/${s}/`); },
       reloadMe: async () => { await qc.invalidateQueries({ queryKey: ['me'] }); },
     };
   }, [me, org, qc]);

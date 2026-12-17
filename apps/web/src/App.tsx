@@ -1,7 +1,10 @@
 import * as React from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { queryClient, SessionProvider, useMe } from './lib/session';
+import { queryClient, SessionProvider, urlOrgSlug, useMe } from './lib/session';
+import { NewOrgForm } from './components/NewOrg';
+import { api } from './lib/api';
+import { Logo, Card } from './ds';
 import { Spinner, ToastProvider } from './ui';
 import { Shell } from './Shell';
 import { LoginPage, SetupPage, InvitePage, MagicPage } from './pages/Auth';
@@ -36,6 +39,20 @@ function LinkInterceptor() {
   return null;
 }
 
+/** Signed in, but in no church (for example after leaving the last one). */
+function NoChurch() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-ground px-4 py-10 text-ink">
+      <Logo size={40} />
+      <div className="flex w-full max-w-md flex-col gap-5">
+        <div className="flex flex-col gap-1 text-center"><h1 className="heading-1">Create your church</h1><p className="body text-muted">You aren’t in a church yet. Create one, or ask an admin to invite you.</p></div>
+        <Card><NewOrgForm /></Card>
+        <button type="button" className="caption text-center text-muted underline" onClick={async () => { await api.post('/auth/logout'); window.location.assign('/login'); }}>Sign out</button>
+      </div>
+    </div>
+  );
+}
+
 function Gate() {
   const q = useMe();
   const loc = useLocation();
@@ -56,6 +73,17 @@ function Gate() {
     return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />;
   }
   if (loc.pathname === '/login' || loc.pathname === '/setup') return <Navigate to="/" replace />;
+  if (!me.mode.selfHosted && !loc.pathname.startsWith('/invite') && !loc.pathname.startsWith('/magic')) {
+    // Multi-tenant: the church is part of the address (/o/:slug/...). Send anyone without a valid one to theirs.
+    if (me.orgs.length === 0) return <NoChurch />;
+    const urlSlug = urlOrgSlug();
+    if (!urlSlug || !me.orgs.some((o) => o.slug === urlSlug)) {
+      const saved = localStorage.getItem('cs-org');
+      const target = me.orgs.find((o) => o.slug === saved) ?? me.orgs[0];
+      window.location.replace(`/o/${target.slug}${loc.pathname === '/' ? '/' : loc.pathname}${loc.search}`);
+      return <div className="p-10"><Spinner /></div>;
+    }
+  }
   if (loc.pathname.startsWith('/invite') || loc.pathname.startsWith('/magic')) {
     return <Routes><Route path="/invite/:token" element={<InvitePage me={me} />} /><Route path="/magic" element={<MagicPage />} /></Routes>;
   }
@@ -85,7 +113,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <BrowserRouter>
+        <BrowserRouter basename={urlOrgSlug() ? `/o/${urlOrgSlug()}` : undefined}>
           <LinkInterceptor />
           <Gate />
         </BrowserRouter>

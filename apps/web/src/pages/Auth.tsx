@@ -79,7 +79,7 @@ export function SetupPage({ me }: { me: Me }) {
     <Frame title={multi ? 'Create your church' : 'Set up ChurchScreens'} sub={multi ? 'Start with a free account.' : 'Create the first account. You’ll be the owner.'}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         {err && <Banner tone="offline">{err}</Banner>}
-        <TextField label="Church name" required value={f.orgName} onChange={set('orgName')} placeholder="New Palestine Bible Church" />
+        <TextField label="Church name" required value={f.orgName} onChange={set('orgName')} placeholder="Grace Community Church" />
         <Select label="Time zone" hint="Schedules run in this time zone." value={f.timezone} onChange={set('timezone')} options={tzs} />
         <TextField label="Your name" required autoComplete="name" value={f.name} onChange={set('name')} />
         <TextField label="Email" type="email" required autoComplete="username" value={f.email} onChange={set('email')} />

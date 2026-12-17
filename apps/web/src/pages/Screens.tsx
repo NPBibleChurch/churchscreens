@@ -25,11 +25,11 @@ export function ScreensPage() {
   const open = list.data?.find((s) => s.id === openId);
   return (
     <>
-      <PageHeader title="Screens" sub="Each screen is a Mac player publishing an NDI source your video system picks up."
+      <PageHeader title="Screens" sub="Each screen is a display or output that plays your schedule."
         actions={can('admin') && <><Button onClick={() => setGrp(true)}>Groups</Button><Button variant="primary" icon="plus" onClick={() => setPair(true)}>Pair a screen</Button></>} />
       {list.isLoading ? <Spinner /> : list.isError ? <ErrorNote error={list.error} /> : list.data!.length === 0 ? (
         <Empty icon="screens" title="No screens yet" action={can('admin') && <Button variant="primary" onClick={() => setPair(true)}>Pair your first screen</Button>}>
-          Install the ChurchScreens menu-bar app on the Mac that feeds your display, then enter the code it shows.
+          Install a ChurchScreens player on the device that feeds your display, then enter the pairing code it shows.
         </Empty>
       ) : (
         <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
@@ -75,7 +75,7 @@ function PairDialog({ groups, onClose }: { groups: any[]; onClose: () => void })
   return (
     <Dialog open onClose={onClose} title="Pair a screen" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={busy || code.replace('-', '').length < 6 || !name.trim()} onClick={submit}>Pair screen</Button></>}>
       <ol className="body m-0 flex list-decimal flex-col gap-1 pl-5 text-muted">
-        <li>Open the ChurchScreens menu-bar app on the Mac that feeds the display.</li>
+        <li>Open the ChurchScreens player on the device that feeds the display.</li>
         <li>Enter the six-character code it shows. Codes last 15 minutes.</li>
       </ol>
       {err && <Banner tone="offline">{err}</Banner>}
@@ -128,7 +128,7 @@ function ScreenDialog({ screen: s, groups, onClose }: { screen: any; groups: any
               <Select label="Frame rate" value={f.fps} onChange={(e) => setF({ ...f, fps: e.target.value })} options={[{ value: '30', label: '30 fps' }, { value: '60', label: '60 fps' }]} />
               {(locations.data?.length ?? 0) > 0 && <Select label="Location" value={f.loc} onChange={(e) => setF({ ...f, loc: e.target.value })} options={[{ value: '', label: 'No location' }, ...(locations.data ?? []).map((l) => ({ value: l.id, label: l.name }))]} />}
             </div>
-            <Switch label="Send audio over NDI" description="Video-only by default. Turn on if ProPresenter should receive this screen’s sound." checked={f.audio} onChange={(v) => setF({ ...f, audio: v })} />
+            <Switch label="Send audio over NDI" description="Video-only by default. Turn on to include this screen’s sound in its output." checked={f.audio} onChange={(v) => setF({ ...f, audio: v })} />
             {groups.length > 0 && <fieldset className="m-0 border-0 p-0"><legend className="body-strong mb-2">Groups</legend><div className="flex flex-wrap gap-3">{groups.map((g) => <label key={g.id} className="body inline-flex items-center gap-2"><input type="checkbox" style={{ accentColor: 'var(--pine)' }} checked={f.gids.includes(g.id)} onChange={(e) => setF({ ...f, gids: e.target.checked ? [...f.gids, g.id] : f.gids.filter((x) => x !== g.id) })} />{g.name}</label>)}</div></fieldset>}
             {s.deviceId && (
               <div className="flex flex-col gap-2"><span className="body-strong">Remote controls</span>

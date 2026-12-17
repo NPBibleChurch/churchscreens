@@ -50,7 +50,7 @@ struct ChurchScreensPlayerApp: App {
             let dir = URL(fileURLWithPath: args[i + 1], isDirectory: true)
             Task { @MainActor in
                 try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                let scr = ScreenInfo(id: "s", name: "Lobby", orgName: "New Palestine Bible Church", resolution: .init(width: 1920, height: 1080), frameRate: 30, audioEnabled: false, timezone: nil)
+                let scr = ScreenInfo(id: "s", name: "Lobby", orgName: "Grace Community Church", resolution: .init(width: 1920, height: 1080), frameRate: 30, audioEnabled: false, timezone: nil)
                 let cases: [(String, PlayerState, ScreenInfo?, Bool, Int)] = [
                     ("popover-running", .running, scr, true, 1), ("popover-pairing", .pairing(code: "QPV-V3Z"), nil, true, 0),
                     ("popover-setup", .needsServer, nil, true, 0), ("popover-offline", .running, scr, false, 0), ("popover-error", .error("Couldn't reach https://screens.example.org"), nil, true, 0)]
@@ -58,7 +58,7 @@ struct ChurchScreensPlayerApp: App {
                     for scheme in [ColorScheme.light, .dark] {
                         let e = PlayerEngine(settings: PlayerSettings(suite: "cs.render"))
                         e.settings.serverURL = "https://screens.newpalestine.church"
-                        e.debugFill(state: st, screen: sc, online: on, nowPlaying: "Welcome to NPBC", playlist: "Weekday loop", receivers: rx)
+                        e.debugFill(state: st, screen: sc, online: on, nowPlaying: "Welcome to Grace", playlist: "Weekday loop", receivers: rx)
                         let view = PopoverView(engine: e).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, scheme)
                         let r = ImageRenderer(content: view); r.scale = 2
                         if let cg = r.cgImage, let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) { try? png.write(to: dir.appendingPathComponent("\(name)-\(scheme == .dark ? "dark" : "light").png")) }

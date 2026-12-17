@@ -46,7 +46,7 @@ async function main() {
   const admin = new Client('noah');
   const status = await admin.get('/api/v1/setup/status');
   if (!status.needsSetup) throw new Error('This server is already set up. Seed an empty database.');
-  await admin.post('/api/v1/setup', { orgName: 'New Palestine Bible Church', name: 'Noah', email: 'noah@demo.churchscreens.test', password: PASSWORD, timezone: 'America/Indiana/Indianapolis' });
+  await admin.post('/api/v1/setup', { orgName: 'Grace Community Church', name: 'Noah', email: 'noah@demo.churchscreens.test', password: PASSWORD, timezone: 'America/Indiana/Indianapolis' });
   console.log('✓ org + owner');
 
   const editors: Client[] = [];

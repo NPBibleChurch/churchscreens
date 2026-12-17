@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const c = await b.newContext({ viewport:{width:1280,height:900}, acceptDownloads:true }); const p = await c.newPage();
+await p.goto('http://localhost:8080/login');
+await p.getByLabel(/email/i).fill('noah@demo.churchscreens.test');
+await p.getByLabel(/password/i).fill('demo-password-123');
+await p.getByRole('button',{name:/sign in|log in/i}).first().click();
+await p.waitForURL((u) => !u.pathname.includes('login')); await p.goto('http://localhost:8080/media'); await p.waitForTimeout(1500); await p.screenshot({path:'/tmp/ui/media-list.png'});
+await p.waitForTimeout(1500);
+await p.locator('img').first().click();
+await p.waitForSelector('text=Files');
+await p.screenshot({path:'/tmp/ui/media-dl.png'});
+const links = await p.locator('a:has-text("Download")').count();
+const [d] = await Promise.all([p.waitForEvent('download'), p.locator('a:has-text("Download")').first().click()]);
+console.log('links',links,'file',d.suggestedFilename());
+await b.close();

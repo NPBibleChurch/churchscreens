@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Banner, Button, SegmentedControl, Select, TextField } from '../ds';
 import { bytes, Dialog, Empty, ErrorNote, Ico, PageHeader, Spinner, Thumb, useConfirm, useDebounced, useToast } from '../ui';
 import { errMsg, oapi, tusUpload } from '../lib/api';
@@ -113,6 +113,28 @@ function AddSource({ onClose, onDone }: { onClose: () => void; onDone: () => voi
   );
 }
 
+const KIND_LABEL: Record<string, string> = { original: 'Original upload', playback: 'Playback', poster: 'Thumbnail', snapshot: 'Snapshot' };
+function Renditions({ asset }: { asset: any }) {
+  const { data } = useQuery({ queryKey: ['o', 'asset-renditions', asset.id, asset.status], queryFn: () => oapi.get<any[]>(`/assets/${asset.id}/renditions`) });
+  if (!data?.length) return null;
+  const base = String(asset.name).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'file';
+  const ext = (r: any) => (r.kind === 'original' && asset.source?.filename?.includes('.') ? asset.source.filename.split('.').pop() : ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'video/mp4': 'mp4', 'image/webp': 'webp' } as Record<string, string>)[r.mime] ?? 'bin');
+  const name = (r: any) => r.kind === 'original' && asset.source?.filename ? asset.source.filename : `${base}-${r.kind}${r.variant ? '-' + r.variant : ''}.${ext(r)}`;
+  return (
+    <div>
+      <div className="body-strong mb-1">Files</div>
+      <ul className="m-0 grid list-none gap-1 p-0">
+        {data.map((r: any) => (
+          <li key={r.id} className="body flex items-center gap-2 rounded-md border border-line px-2 py-1.5">
+            <span className="grow">{KIND_LABEL[r.kind] ?? r.kind}{r.variant ? ` (${r.variant})` : ''}<span className="text-faint"> · {r.width ? `${r.width} × ${r.height} · ` : ''}{bytes(r.bytes)} · {String(r.mime).split('/')[1]}</span></span>
+            <a className="font-semibold underline" href={`${r.url}&dl=${encodeURIComponent(name(r))}`} download={name(r)}>Download</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function AssetDialog({ asset: a0, onClose }: { asset: any; onClose: () => void }) {
   const { can } = useSession();
   const qc = useQueryClient();
@@ -139,6 +161,7 @@ function AssetDialog({ asset: a0, onClose }: { asset: any; onClose: () => void }
           {([['Type', a0.type], ['Size', a0.meta?.width ? `${a0.meta.width} × ${a0.meta.height}` : '—'], ['Stored', bytes(a0.storedBytes)], ['Original', a0.source?.filename ?? a0.source?.url ?? '—'], ['Used by', `${a0.slideCount ?? 0} slide${a0.slideCount === 1 ? '' : 's'}`]] as [string, string][]).map(([k, v]) => (
             <React.Fragment key={k}><dt className="body text-faint">{k}</dt><dd className="body-strong m-0 break-all">{v}</dd></React.Fragment>))}
         </dl>
+        <Renditions asset={a0} />
         {can('editor') && <><TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} /><TextField label="Tags" hint="Comma separated." value={tags} onChange={(e) => setTags(e.target.value)} /></>}
         <span hidden><Ico name="tag" /></span>
       </Dialog>

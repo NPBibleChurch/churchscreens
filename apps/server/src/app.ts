@@ -66,8 +66,9 @@ export async function buildApp(ctx: Ctx, loggerInstance: any): Promise<FastifyIn
   // Signed, time-limited media URLs for <img>/<video> in the admin UI.
   app.get('/blob/:sha256', async (req, reply) => {
     const { sha256 } = req.params as { sha256: string };
-    const { exp, sig } = req.query as { exp?: string; sig?: string };
+    const { exp, sig, dl } = req.query as { exp?: string; sig?: string; dl?: string };
     if (!/^[a-f0-9]{64}$/.test(sha256) || !verifyAssetSig(ctx.cfg.SESSION_SECRET, sha256, Number(exp), sig ?? '')) throw new HttpError(403, 'This link has expired.', 'expired');
+    if (dl) { const safe = dl.replace(/[^\w.\- ()]+/g, '_').slice(0, 120) || 'download'; reply.header('Content-Disposition', `attachment; filename="${safe}"; filename*=UTF-8''${encodeURIComponent(safe)}`); }
     return serveBlob(ctx, req, reply, sha256);
   });
   void authenticate;

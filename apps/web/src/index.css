@@ -90,3 +90,40 @@ button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], summa
 input[type="checkbox"], input[type="radio"], input[type="file"], input[type="submit"], input[type="button"], label[for], .cs-seg-opt, .cs-tab { cursor: pointer; }
 button:disabled, [aria-disabled="true"], select:disabled, input:disabled, .cs-btn[disabled] { cursor: not-allowed; }
 input:disabled + *, label:has(input:disabled) { cursor: not-allowed; }
+
+/* ---- Form control polish (box styling only; controls stay native) ---- */
+
+/* Selects: one consistent box and our own chevron instead of the browser's cramped arrow. */
+select, .cs-field select {
+  -webkit-appearance: none; appearance: none;
+  box-sizing: border-box; min-height: 40px; padding: 8px 40px 8px 12px;
+  border-radius: var(--radius-md); border: 1px solid var(--line-strong);
+  background-color: var(--surface); color: var(--ink); font: inherit; line-height: 1.4;
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%234A5650' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  text-overflow: ellipsis;
+}
+[data-theme="dark"] select, [data-theme="dark"] .cs-field select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23A9B5AF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
+select:disabled { opacity: .55; }
+select:focus-visible { outline: 2px solid var(--pine); outline-offset: 1px; }
+
+/* Switch: white thumb that slides inside a pill track. */
+.cs-switch-track { width: 42px; height: 24px; }
+.cs-switch-thumb { top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.cs-switch input:checked + .cs-switch-track .cs-switch-thumb { transform: translateX(18px); background: #fff; }
+.cs-switch-track { margin-top: 1px; }
+
+/* Segmented control: true pill. */
+.cs-seg { border-radius: 999px; padding: 3px; gap: 2px; }
+.cs-seg { max-width: 100%; width: fit-content; justify-self: start; }
+.cs-seg-opt { border-radius: 999px; padding: 0 11px; min-height: 30px; transition: background-color .15s ease, color .15s ease; }
+.cs-seg-opt[aria-pressed="true"] { box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 0 0 1px var(--line); }
+.cs-seg-opt:not([aria-pressed="true"]):hover { color: var(--ink); }
+
+/* <details> disclosure rows: keep the marker, icon and label on one line. */
+details > summary { display: flex; align-items: center; gap: 8px; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--ink-faint); border-bottom: 2px solid var(--ink-faint); transform: rotate(45deg); transition: transform .15s ease; }
+details[open] > summary::after { transform: rotate(-135deg); }

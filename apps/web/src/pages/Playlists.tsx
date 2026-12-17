@@ -94,7 +94,7 @@ function Editor({ id, onDeleted }: { id: string; onDeleted: () => void }) {
       {err && <Banner tone="offline">{err}</Banner>}
       <Card title="Playlist" action={admin && <div className="flex gap-2"><Button variant="danger" size="sm" onClick={del}>Delete</Button><Button variant="primary" size="sm" disabled={!dirty} onClick={save}>Save changes</Button></div>}>
         <div className="flex flex-col gap-4">
-          <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+          <div className="grid items-end gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
             <TextField label="Name" value={name} disabled={!admin} onChange={(e) => edit(() => setName(e.target.value))} />
             <SegmentedControl label="Order" options={[{ value: 'manual', label: 'In order' }, { value: 'shuffle', label: 'Shuffle' }]} value={order} onChange={(v) => admin && edit(() => setOrder(v as any))} />
           </div>

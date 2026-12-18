@@ -71,3 +71,7 @@ Files are named by their checksum, so a move is a copy of the `blobs/` folder to
 ## Temporary files
 
 Processing uses scratch space in `TMP_PATH` (`/data/tmp` in Docker). It is cleaned up after each job. Make sure the volume has room for your largest video, a few times over.
+
+## Browser players and CORS
+
+The [browser player](/browser-player/setup) saves media in the browser so it can play offline. With S3 or R2 storage, the browser reads files straight from the bucket, so the bucket needs a CORS rule that allows `GET` from your ChurchScreens address (for example `https://screens.example.org`). Without it the browser player still works online, but it cannot save media. The Mac and Android players are not affected.

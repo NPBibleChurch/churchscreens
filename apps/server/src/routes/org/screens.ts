@@ -14,6 +14,8 @@ import { assetJson } from './assets.js';
 
 const ONLINE_MS = 90_000;
 
+const PLAYER_NAMES: Record<string, string> = { macos: 'Mac player', androidtv: 'Android TV player', browser: 'Browser player' };
+
 export async function screenJson(ctx: Ctx, s: ScreenDoc, opts: { locations?: LocationDoc[]; now?: Date } = {}) {
   const now = opts.now ?? new Date();
   const loc = opts.locations?.find((l) => String(l._id) === s.locationId);
@@ -31,7 +33,7 @@ export async function screenJson(ctx: Ctx, s: ScreenDoc, opts: { locations?: Loc
       live = !!seg.streamTakeover;
     }
   }
-  const clientLabel = device ? `${device.platform === 'macos' ? 'Mac player' : device.platform}${device.agentVersion ? ` ${device.agentVersion}` : ''}` : null;
+  const clientLabel = device ? `${PLAYER_NAMES[device.platform] ?? device.platform}${device.agentVersion ? ` ${device.agentVersion}` : ''}` : null;
   return {
     id: String(s._id), name: s.name, locationId: s.locationId ?? null, locationName: loc?.name ?? null, groupIds: s.groupIds, resolution: s.resolution, frameRate: s.frameRate, audioEnabled: s.audioEnabled,
     defaultPlaylistId: s.defaultPlaylistId ?? null, status, lastSeen: s.lastSeen?.toISOString() ?? null, lastSeenText: status === 'unpaired' ? '—' : relativeTime(s.lastSeen, now.getTime()),

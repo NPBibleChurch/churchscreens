@@ -68,6 +68,12 @@
       ]
     },
     {
+      "title": "Browser player", "icon": "globe", "collapsible": true,
+      "children": [
+        { "title": "Set up a browser screen", "path": "/browser-player/setup" }
+      ]
+    },
+    {
       "title": "Self-hosting", "icon": "server", "collapsible": true,
       "children": [
         { "title": "Install with Docker", "path": "/self-hosting/docker" },

@@ -10,6 +10,7 @@ Everything in the spec's v1 is built:
 * **Admin UI** (`apps/web`): React + Tailwind on the design system, light and dark, responsive.
 * **Mac player** (`clients/mac`): SwiftUI menu-bar app that publishes a video-only (optionally with audio) NDI source or drives a full-screen display.
 * **Android TV player** (`clients/android-tv`): Kotlin + Media3 app for Android TV / Google TV boxes and sticks. Same pairing flow and offline cache; plays straight to the TV's HDMI.
+* **Browser player** (`apps/web`, served at `/player`): a full-screen web page for any device with a browser (Raspberry Pi, mini PC, Chromebox, smart TV). Same pairing flow and offline cache, nothing to install.
 
 The [user docs](https://npbiblechurch.github.io/churchscreens/) have screenshots of every screen and of the players.
 
@@ -25,6 +26,7 @@ Then open `PUBLIC_URL`, create the owner account, install the [Mac player](https
 * **[Full documentation](https://npbiblechurch.github.io/churchscreens/)**: guides for everyone from volunteers to developers.
 * [Self-hosting](https://npbiblechurch.github.io/churchscreens/self-hosting/docker/): TLS, storage, email, backups, scaling.
 * [Mac player](https://npbiblechurch.github.io/churchscreens/mac-player/install/): install, ProPresenter setup, build and sign, updates.
+* [Browser player](https://npbiblechurch.github.io/churchscreens/browser-player/setup/): open `/player`, pair, kiosk setup.
 * [Android TV player](https://npbiblechurch.github.io/churchscreens/android-tv/install/): sideload, pair, kiosk setup, troubleshooting.
 * [Development](https://npbiblechurch.github.io/churchscreens/contributing/development/): running from source and the test commands.
 

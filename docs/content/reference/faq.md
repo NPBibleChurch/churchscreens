@@ -17,7 +17,7 @@ Yes. It is MIT-licensed and you host it yourself. You pay only for what you run 
 Yes, there is no hosted service. The [Docker install](/self-hosting/docker) takes about ten minutes, and [Heroku](/self-hosting/heroku) is an option if you would rather not run a server.
 
 **How many screens can I run?**
-As many as you have Macs for. A small server comfortably serves dozens. See [Scaling](/self-hosting/scaling).
+As many as you have players for, one per screen. A small server comfortably serves dozens. See [Scaling](/self-hosting/scaling).
 
 **Can I use it for more than one church or campus?**
 For campuses of one church, use **locations** and **screen groups** ([People and settings](/using/people)). For separate organizations on one server, see [Multi-tenant mode](/self-hosting/multi-tenant).
@@ -25,19 +25,23 @@ For campuses of one church, use **locations** and **screen groups** ([People and
 ## Screens and players
 
 **What do I need on the screen end?**
-A Mac (macOS 13+) running the player, connected to a TV or a ProPresenter/vMix/OBS system. Other player types are planned. See [Install and pair](/mac-player/install).
+Any one of these, connected to a TV or projector:
+
+* A computer, Raspberry Pi or smart TV with a web browser, using the [browser player](/browser-player/setup).
+* An Android TV or Google TV box, using the [Android TV player](/android-tv/install).
+* A Mac (macOS 13+), using the [Mac player](/mac-player/install). It can also feed ProPresenter, vMix or OBS over NDI.
 
 **Does it work with ProPresenter?**
 Yes, over NDI. See [Using it with ProPresenter](/mac-player/propresenter).
 
-**Can one Mac drive two screens?**
-One player drives one screen. Run it on separate Macs, or send one screen to several displays through NDI.
+**Can one player drive two screens?**
+One player drives one screen. Use a device for each screen, or send one Mac player's NDI source to several displays.
 
 **What if the internet or server goes down?**
 Players keep their files on disk and carry on with the last schedule they received. See [Works offline](/mac-player/install#install-and-pair-works-offline).
 
 **Does it play sound?**
-Videos can, over NDI, when **Send audio** is on for the screen. The full-screen display output is silent.
+Videos can, when **Send audio** is on for the screen. On the Android TV and browser players the sound comes out of the device (browsers may need one click on the page first; see [Set up a browser screen](/browser-player/setup)). The Mac player includes it in its NDI output, and its full-screen display output is silent.
 
 **Can it show a live stream?**
 Yes. Add the stream's HLS address under **Media → Add → Livestream** and use it in a slide. See [Media](/using/media).

@@ -5,7 +5,7 @@ description: "Answers to the most common problems with the server and admin."
 
 # Troubleshooting
 
-For problems on the Mac player itself, see [Mac player troubleshooting](/mac-player/troubleshooting).
+For problems on a player itself, see [Android TV troubleshooting](/android-tv/troubleshooting), [Mac player troubleshooting](/mac-player/troubleshooting), or the [browser player](/browser-player/setup#troubleshooting) page.
 
 ## A slide does not play
 

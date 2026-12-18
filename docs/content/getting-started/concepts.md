@@ -12,7 +12,7 @@ Four things matter. Once you know how they connect, everything else in the admin
 | **Slide** | One announcement: a graphic or video, plus when it may run. | **Slides**, **Media** |
 | **Playlist** | An ordered loop of slides. | **Playlists** |
 | **Schedule** | Which playlist plays on which screen, and when. | **Schedule** |
-| **Screen** | A TV or projector driven by a Mac running the player. | **Screens** |
+| **Screen** | A TV or projector driven by a player: a Mac, an Android TV box, or a web browser. | **Screens** |
 
 ```text
  Slide  ──►  Playlist  ──►  Schedule  ──►  Screen

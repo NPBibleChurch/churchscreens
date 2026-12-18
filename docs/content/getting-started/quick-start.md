@@ -9,8 +9,8 @@ This walks you from a fresh install to a real slide playing on a real screen. Pl
 
 ::: callout info "What you need"
 * A computer or server that can run Docker (a small cloud server, a spare PC, or a Mac mini all work).
-* A Mac to act as the screen. It needs macOS 13 or newer.
-* A TV or a ProPresenter setup to show the picture on. You can skip this for a first test and just use the on-screen preview.
+* A device to act as the screen: any computer with a web browser (the quickest way to try it), an Android TV or Google TV box, or a Mac (macOS 13 or newer).
+* A TV or projector to show the picture on, or a ProPresenter setup. You can skip this for a first test and just use the on-screen preview.
 :::
 
 ## 1. Start the server
@@ -66,7 +66,13 @@ A playlist is the loop a screen plays. Open **Playlists**, choose **New playlist
 ## 4. Set up the screen
 
 ::: steps
-1. **Install the Mac player** on the Mac that will drive the screen: [Install and pair](/mac-player/install). Open it, enter your server address and click **Connect**. It shows a pairing code like `K7Q-4MX`.
+1. **Open a player** on the device that will drive the screen. Pick the one that fits:
+
+   * **Browser:** on any computer, open `https://your-server/player`. Nothing to install. See [Set up a browser screen](/browser-player/setup).
+   * **Android TV or Google TV:** install the app on the box. See [Install and pair](/android-tv/install).
+   * **Mac:** install the menu-bar app. See [Install and pair](/mac-player/install).
+
+   The player shows a pairing code like `K7Q-4MX`.
 
 2. **Pair it.** In the admin, go to **Screens → Pair a screen**, enter the code and give the screen a name such as "Lobby".
 
@@ -79,10 +85,11 @@ Within a few seconds the player downloads your slide and starts playing it. Choo
 
 ## 5. Get the picture to the TV
 
-The player can send its picture two ways, and both can run at once:
+How depends on the player:
 
-* **A full-screen window on a display.** Plug a TV into the Mac, turn on the display output, and it fills the TV. See [Outputs](/mac-player/outputs).
-* **An NDI video source.** ProPresenter, vMix or OBS picks it up like a camera. See [Using it with ProPresenter](/mac-player/propresenter).
+* **Browser or Android TV.** Plug the device into the TV over HDMI. The player fills the screen. For a screen nobody touches, see [browser kiosk setup](/browser-player/setup) or [Android TV kiosk setup](/android-tv/kiosk).
+* **Mac, to a display.** Plug a TV into the Mac, turn on the display output, and it fills the TV. See [Outputs](/mac-player/outputs).
+* **Mac, as an NDI video source.** ProPresenter, vMix or OBS picks it up like a camera. See [Using it with ProPresenter](/mac-player/propresenter). The Mac can do both at once.
 
 ## Next
 

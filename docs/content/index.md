@@ -27,7 +27,7 @@ Editors submit slides. Admins [approve or send them back](/using/approvals) with
 :::
 
 ::: card "Show" icon:monitor-play
-The [Mac player](/mac-player/install) turns any Mac into a screen: a video source for ProPresenter, vMix or OBS (NDI), a full-screen output to a TV, or both. The [Android TV player](/android-tv/install) does the same on a Google TV or Android TV box without a computer.
+Use whatever you have. The [Android TV player](/android-tv/install) plays straight to a TV from a Google TV or Android TV box. The [browser player](/browser-player/setup) turns any device with a web browser (a Raspberry Pi, mini PC or Chromebox) into a screen with nothing to install. The [Mac player](/mac-player/install) adds an NDI video source for ProPresenter, vMix or OBS, as well as a full-screen output.
 :::
 :::
 

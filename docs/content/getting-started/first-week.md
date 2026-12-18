@@ -34,7 +34,7 @@ A plan for moving from "it works on my desk" to "it runs the lobby on Sunday". D
 
 ## The weekend before
 
-* On the **Dashboard**, check that every screen shows **Online**. If one is offline, see [Troubleshooting](/mac-player/troubleshooting).
+* On the **Dashboard**, check that every screen shows **Online**. If one is offline, see [Troubleshooting](/reference/troubleshooting).
 * Look at **Waiting for your approval** and clear it, so volunteers' announcements are live.
 * Look at **Expiring this week**. **Extend** anything that should keep running.
 * Run **Identify (flash name)** on each screen (open the screen in **Screens**). The name appears on the TV so you know which is which.

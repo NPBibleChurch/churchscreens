@@ -5,18 +5,18 @@ description: "Pair, name, group and control your screens."
 
 # Screens
 
-A **screen** is one output that plays your schedule: usually a TV or projector driven by a Mac running the [ChurchScreens player](/mac-player/install) or by an Android TV or Google TV device running the [TV player](/android-tv/install).
+A **screen** is one output that plays your schedule: usually a TV or projector driven by a player: the [Android TV player](/android-tv/install), the [browser player](/browser-player/setup) on any computer or Raspberry Pi, or the [Mac player](/mac-player/install).
 
 ![The screens page](/assets/img/screens.png)
 
-Each card shows the screen's size and frame rate, whether it is **Online**, **Offline** or **Not paired**, what is **Now playing**, which **Playlist** is chosen, its **Output** (for example NDI) and when it was **Last seen**. Select a card to open its settings.
+Each card shows the screen's size and frame rate, whether it is **Online**, **Offline** or **Not paired**, what is **Now playing**, which **Playlist** is chosen, its **Output** (for example NDI, or Browser 1920×1080) and when it was **Last seen**. Select a card to open its settings.
 
 ## Pair a screen
 
-Pairing links a player to a screen in the admin. You only do it once per Mac.
+Pairing links a player to a screen in the admin. You only do it once per device.
 
 ::: steps
-1. On the Mac, open the player and connect it to your server. It shows a **pairing code** such as `K7Q-4MX`. See [Install and pair](/mac-player/install).
+1. On the device, open the player and connect it to your server. It shows a **pairing code** such as `K7Q-4MX`. See [browser](/browser-player/setup), [Android TV](/android-tv/install) or [Mac](/mac-player/install).
 2. In the admin, go to **Screens → Pair a screen**.
 3. Enter the six-character **Pairing code** and a **Screen name** (for example "Lobby"). If you have groups, you can pick one.
 4. Choose **Pair screen**.
@@ -38,11 +38,11 @@ Select a screen to open its settings.
 | **Default playlist** | What plays between scheduled blocks. See [Schedule](/using/schedule). |
 | **Resolution** | **1280 × 720 (HD)**, **1920 × 1080 (Full HD)** or **3840 × 2160 (4K)**. Match your display. The player scales graphics to this size. |
 | **Frame rate** | **30 fps** or **60 fps**. 30 is right for slides; use 60 only for smooth motion video. |
-| **Send audio** | Off by default (video only). Turn it on to include a slide video's sound in the NDI output. The full-screen display output is always silent. |
+| **Send audio** | Off by default (video only). Turn it on to play a slide video's sound: through the device on Android TV and in the browser, and in the NDI output on the Mac. The Mac's full-screen display output is always silent. |
 | **Location** | Which of your [locations](/using/people#people-and-roles-locations) it belongs to (shown if you have any). |
 | **Group** | Which screen group it is in (shown if you have any). |
 
-The top of the dialog shows the player's health: **Output**, **Frame rate**, **Thermal** (whether the Mac is running hot), **Cache** used, and **Disk free**.
+The top of the dialog shows the player's health: **Output**, **Frame rate**, **Thermal** (whether a Mac is running hot; the Mac player reports it), **Cache** used, and **Disk free**.
 
 ## Remote controls
 
@@ -51,7 +51,7 @@ Under **Remote controls**:
 * **Identify (flash name)** draws the screen's name over its output for a few seconds. Use it to find out which TV is which.
 * **Reload content** makes the player re-download its schedule and files.
 * **Restart player** restarts the player app.
-* **Unpair** disconnects the Mac. It stops playing and shows a new pairing code. The screen and its schedule stay in the admin, so you can pair a replacement Mac to the same screen.
+* **Unpair** disconnects the device. It stops playing and shows a new pairing code. The screen and its schedule stay in the admin, so you can pair a replacement device to the same screen.
 
 **Recent device log** shows the player's latest activity. It is the first place to look when something misbehaves.
 

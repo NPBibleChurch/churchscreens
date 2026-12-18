@@ -19,7 +19,7 @@ ChurchScreens is built to be safe to put on the internet. This page explains wha
 ## API tokens and screens
 
 * API tokens (`cspat_…`) are stored hashed; the server cannot show one again after creation. A token can never exceed its creator's role, and can be revoked at once.
-* Each screen has its own token (`csdev_…`). **Unpairing** a screen invalidates it immediately; a stolen Mac cannot keep downloading your content.
+* Each screen has its own token (`csdev_…`). **Unpairing** a screen invalidates it immediately; a stolen player device cannot keep downloading your content.
 
 ## Your content
 

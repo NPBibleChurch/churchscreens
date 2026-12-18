@@ -11,7 +11,7 @@ Everything in the spec's v1 is built:
 * **Mac player** (`clients/mac`): SwiftUI menu-bar app that publishes a video-only (optionally with audio) NDI source or drives a full-screen display.
 * **Android TV player** (`clients/android-tv`): Kotlin + Media3 app for Android TV / Google TV boxes and sticks. Same pairing flow and offline cache; plays straight to the TV's HDMI.
 
-Screenshots of every screen and of the player are in `docs/screenshots/`.
+The [user docs](https://npbiblechurch.github.io/churchscreens/) have screenshots of every screen and of the players.
 
 ## Quick start
 
@@ -35,12 +35,10 @@ Then open `PUBLIC_URL`, create the owner account, install the [Mac player](https
 | `spec/churchscreens-spec.md` | The product and technical spec: Fastify + MongoDB + React/Tailwind server, the Mac NDI player into ProPresenter, scheduling, approval workflow, self-hosted mode, deployment. |
 | `design-system/` | The ChurchScreens brand and design system: `README.md` (brand book), `tokens.json` / `tokens.css` (colours in light and dark, type, spacing, radius, shadows), `components/` (React bundle as `window.ChurchScreens`, stylesheet, types, a README and preview per component), `assets/Logos/` (arch mark, lockup, app icon). |
 | `apps/server`, `apps/web`, `packages/shared`, `clients/mac`, `clients/android-tv` | The implementation. |
-| `mockups/` | The admin UI mockups: Dashboard, Slides, Review slide and Schedule, each in light and dark, plus the shared sidebar. `ds/churchscreens/` is the copy of the design system they load. |
 
 ## Live versions
 
 - Design system: https://claude.ai/artifact/39TT1baoTGqC8sMe58uAML
-- Admin UI mockups: https://claude.ai/artifact/4mzbjFYjbxopX92r6KPMuw
 
 The `.dc.html` mockup files are Claude Design canvas sources; they render in the canvas (open the link above). They are kept here as reference for building the real React screens.
 

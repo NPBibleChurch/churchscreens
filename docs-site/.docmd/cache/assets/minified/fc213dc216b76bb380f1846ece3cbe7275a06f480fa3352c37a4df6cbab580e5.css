@@ -1,6 +1,0 @@
-/*!
- * docmd (v0.10.3)
- * Copyright (c) 2025-present docmd.io
- * License: MIT
- */
-:root{--link-color: #1d5c4d;--link-color-hover: #174a3e;--sidebar-link-active-bg: #eaf3ef;--sidebar-link-active-text: #12382f;--glow-color: rgba(29, 92, 77, .1);--glow-color-strong: rgba(29, 92, 77, .18);--halo-soft: 0 0 0 4px rgba(29, 92, 77, .12)}:root[data-theme=dark]{--link-color: #77b39c;--link-color-hover: #a9cfbf;--sidebar-link-active-bg: #12382f;--sidebar-link-active-text: #ffffff;--glow-color: rgba(119, 179, 156, .18);--glow-color-strong: rgba(119, 179, 156, .28);--halo-soft: 0 0 0 4px rgba(119, 179, 156, .18)}.content-area img,article img{border:1px solid var(--border-color)}img[src*="logo.svg"]{border:0}

@@ -1,5 +1,6 @@
 import { MongoClient, ObjectId, type Collection, type Db, type Document } from 'mongodb';
 import type { Config } from './config.js';
+import type { PcoOptions } from '@churchscreens/shared';
 
 export type Id = ObjectId;
 export const oid = (v: string | ObjectId): ObjectId => (typeof v === 'string' ? new ObjectId(v) : v);
@@ -10,7 +11,9 @@ export interface OrgSettings { defaultSlideDurationSec: number; archiveAfterDays
   /** AI assist provider. The API key is stored encrypted and is never sent to the browser. */
   ai?: { provider: 'anthropic' | 'openai' | 'google' | 'compatible'; model: string; baseUrl?: string | null; keyEnc?: string | null; keyHint?: string | null } | null;
   /** Weekly email to owners and admins. `day` is 0 (Sunday) to 6, `hour` is 0 to 23 in the church's time zone. */
-  digest?: { enabled: boolean; day: number; hour: number; lastSentAt?: Date | null } }
+  digest?: { enabled: boolean; day: number; hour: number; lastSentAt?: Date | null };
+  /** Planning Center Calendar. `credEnc` is an encrypted JSON blob (a personal token or OAuth tokens) that is never sent to the browser. */
+  pco?: { kind: 'token' | 'oauth'; credEnc: string; hint: string; account?: string | null; connectedAt: Date; options?: Partial<PcoOptions> } | null }
 export interface LocationDoc { _id: Id; orgId: Id; name: string; timezone?: string | null; createdAt: Date }
 export interface UserDoc { _id: Id; email: string; name: string; passwordHash: string | null; mfa: { enabled: boolean; secret?: string | null; pendingSecret?: string | null }; preferences: { theme: 'system' | 'light' | 'dark' }; createdAt: Date; lastLoginAt?: Date }
 export interface MembershipDoc { _id: Id; userId: Id; orgId: Id; role: 'owner' | 'admin' | 'editor' | 'viewer'; locationIds?: string[]; createdAt: Date }
@@ -59,12 +62,18 @@ export interface CompiledDoc { _id: Id; orgId: Id; screenId: string; etag: strin
 export interface CommandDoc { _id: Id; orgId: Id; screenId: string; command: 'reload' | 'reboot' | 'identify'; createdAt: Date; deliveredAt?: Date | null; ackedAt?: Date | null }
 export interface DeviceLogDoc { _id: Id; orgId: Id; screenId: string; deviceId: string; at: Date; level: string; message: string }
 
+/** A slide whose picture is generated from the calendar. The slide itself is an ordinary slide. */
+export interface BoardDoc { _id: Id; orgId: Id; slideId: string; config: Record<string, unknown>; createdBy: string; createdAt: Date; updatedAt: Date;
+  lastHash?: string | null; lastRenderedAt?: Date | null; lastCheckedAt?: Date | null; eventCount?: number | null; error?: string | null;
+  /** A freshly rendered asset that is still processing. It replaces the slide's picture once it is ready. */
+  pendingAssetId?: string | null; pendingHash?: string | null; pendingSince?: Date | null; pausedByBoard?: boolean }
+
 export interface Collections {
   orgs: Collection<OrgDoc>; locations: Collection<LocationDoc>; users: Collection<UserDoc>; memberships: Collection<MembershipDoc>; invitations: Collection<InvitationDoc>;
   apiTokens: Collection<ApiTokenDoc>; loginTokens: Collection<LoginTokenDoc>; assets: Collection<AssetDoc>; renditions: Collection<RenditionDoc>; slides: Collection<SlideDoc>;
   playlists: Collection<PlaylistDoc>; screenGroups: Collection<ScreenGroupDoc>; screens: Collection<ScreenDoc>; schedules: Collection<ScheduleDoc>; devices: Collection<DeviceDoc>;
   pairingCodes: Collection<PairingCodeDoc>; auditLog: Collection<AuditDoc>; compiled: Collection<CompiledDoc>; commands: Collection<CommandDoc>; deviceLogs: Collection<DeviceLogDoc>;
-  events: Collection<Document>;
+  events: Collection<Document>; boards: Collection<BoardDoc>;
 }
 
 export interface Database { client: MongoClient; db: Db; c: Collections }
@@ -77,7 +86,7 @@ export async function connectDb(cfg: Config): Promise<Database> {
   const c: Collections = {
     orgs: col('orgs'), locations: col('locations'), users: col('users'), memberships: col('memberships'), invitations: col('invitations'), apiTokens: col('apiTokens'), loginTokens: col('loginTokens'),
     assets: col('assets'), renditions: col('renditions'), slides: col('slides'), playlists: col('playlists'), screenGroups: col('screenGroups'), screens: col('screens'), schedules: col('schedules'),
-    devices: col('devices'), pairingCodes: col('pairingCodes'), auditLog: col('auditLog'), compiled: col('compiled'), commands: col('commands'), deviceLogs: col('deviceLogs'), events: col('events'),
+    devices: col('devices'), pairingCodes: col('pairingCodes'), auditLog: col('auditLog'), compiled: col('compiled'), commands: col('commands'), deviceLogs: col('deviceLogs'), events: col('events'), boards: col('boards'),
   };
   await ensureIndexes(db, c);
   return { client, db, c };
@@ -98,6 +107,8 @@ async function ensureIndexes(db: Db, c: Collections) {
     c.renditions.createIndex({ orgId: 1, assetId: 1 }),
     c.renditions.createIndex({ orgId: 1, sha256: 1 }),
     c.slides.createIndex({ orgId: 1, status: 1 }),
+    c.boards.createIndex({ slideId: 1 }, { unique: true }),
+    c.boards.createIndex({ orgId: 1 }),
     c.playlists.createIndex({ orgId: 1 }),
     c.screens.createIndex({ orgId: 1 }),
     c.screenGroups.createIndex({ orgId: 1 }),

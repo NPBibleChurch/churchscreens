@@ -46,6 +46,8 @@
         { "title": "Schedule", "path": "/using/schedule" },
         { "title": "Screens", "path": "/using/screens" },
         { "title": "People and roles", "path": "/using/people" },
+        { "title": "Planning Center", "path": "/using/planning-center" },
+        { "title": "This week at church", "path": "/using/calendar-slide" },
         { "title": "Weekly digest", "path": "/using/weekly-digest" },
         { "title": "AI assist", "path": "/using/ai-assist" },
         { "title": "Your account", "path": "/using/account" }

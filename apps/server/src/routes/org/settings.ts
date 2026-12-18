@@ -12,12 +12,13 @@ import { hashToken, randomToken } from '../../security.js';
 import { IdParam, changed, orgStorageBytes, toOid, blobUrl } from './util.js';
 import { screenJson } from './screens.js';
 import { loadAi } from './ai.js';
+import { pcoView } from './pco.js';
 import { DEFAULT_DIGEST, buildDigest } from '../../services/digest.js';
 
 export async function settingsRoutes(app: FastifyInstance, ctx: Ctx) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const any = guard(app, ctx, 'viewer'); const admin = guard(app, ctx, 'admin'); const owner = guard(app, ctx, 'owner');
-  const orgJson = (o: any, role: string) => ({ id: String(o._id), name: o.name, slug: o.slug, timezone: o.timezone, settings: { ...o.settings, ai: { configured: !!loadAi(ctx, o) }, digest: { ...DEFAULT_DIGEST, ...(o.settings.digest ?? {}) } }, quotas: ctx.cfg.SELF_HOSTED ? undefined : o.quotas ?? {}, role });
+  const orgJson = (o: any, role: string) => ({ id: String(o._id), name: o.name, slug: o.slug, timezone: o.timezone, settings: { ...o.settings, ai: { configured: !!loadAi(ctx, o) }, pco: pcoView(ctx, o), digest: { ...DEFAULT_DIGEST, ...(o.settings.digest ?? {}) } }, quotas: ctx.cfg.SELF_HOSTED ? undefined : o.quotas ?? {}, role });
 
   r.get('/org', { preHandler: any }, async (req) => orgJson(req.oa!.org, req.oa!.role));
   r.patch('/org', { preHandler: admin, schema: { body: z.object({

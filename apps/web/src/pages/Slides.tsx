@@ -23,6 +23,7 @@ export function SlidesPage() {
   const toast = useToast();
   const [confirm, confirmNode] = useConfirm();
   const [sel, setSel] = React.useState<Set<string>>(new Set());
+  const pcoOn = !!useOrgQuery<any>(['org'], '/org').data?.settings?.pco?.connected;
   const res = useOrgQuery<any>(['slides', status, dq, tag, expiring], `/slides?status=${status}${expiring ? '&expiring=1' : ''}${dq ? `&q=${encodeURIComponent(dq)}` : ''}${tag ? `&tag=${encodeURIComponent(tag)}` : ''}`);
   const counts = res.data?.counts;
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v && v !== 'all' && v !== 'grid') n.set(k, v); else n.delete(k); setSp(n, { replace: true }); setSel(new Set()); };
@@ -37,7 +38,7 @@ export function SlidesPage() {
   return (
     <>
       <PageHeader title="Slides" sub="Announcements play only while published and inside their run window."
-        actions={can('editor') && <div className="flex gap-2"><Button onClick={() => nav('/slides/design')}>Design a slide</Button><Button variant="primary" icon="plus" onClick={() => nav('/slides/new')}>New slide</Button></div>} />
+        actions={can('editor') && <div className="flex gap-2"><Button onClick={() => nav('/slides/design')}>Design a slide</Button>{pcoOn && <Button onClick={() => nav('/slides/calendar')}>This week at church</Button>}<Button variant="primary" icon="plus" onClick={() => nav('/slides/new')}>New slide</Button></div>} />
       {expiring && <div className="flex items-center gap-2"><Badge tone="pending">Ending in the next 7 days</Badge><Button size="sm" variant="ghost" onClick={() => set('expiring', '')}>Show all</Button></div>}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0" style={{ flex: '1 1 420px' }}>

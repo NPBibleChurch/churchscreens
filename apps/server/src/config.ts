@@ -22,6 +22,11 @@ const Env = z.object({
   IMAGE_MAX_EDGE: z.coerce.number().int().min(640).max(7680).default(3840),
   IMAGE_JPEG_QUALITY: z.coerce.number().int().min(50).max(95).default(82),
   PUBLIC_URL: z.string().default('http://localhost:8080'),
+  /** Planning Center OAuth app. When both are set, admins connect with a button; otherwise they paste a personal access token. */
+  PCO_CLIENT_ID: z.string().optional(),
+  PCO_CLIENT_SECRET: z.string().optional(),
+  /** Only for tests and proxies. */
+  PCO_API_URL: z.string().default('https://api.planningcenteronline.com'),
   PORT: z.coerce.number().default(8080),
   HOST: z.string().default('0.0.0.0'),
   SESSION_SECRET: z.string().default('dev-only-change-me-dev-only-change-me'),

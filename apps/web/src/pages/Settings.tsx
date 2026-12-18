@@ -5,9 +5,10 @@ import { DateTime } from 'luxon';
 import { Badge, Banner, Button, Card, SegmentedControl, Select, Switch, Tabs, TextField } from '../ds';
 import { bytes, Dialog, Empty, ErrorNote, IconButton, PageHeader, Spinner, useConfirm, useToast } from '../ui';
 import { api, errMsg, oapi } from '../lib/api';
+import { PlanningCenterTab } from './PlanningCenter';
 import { applyTheme, useOrgQuery, useSession, useTheme } from '../lib/session';
 
-const TABS = [['general', 'General'], ['locations', 'Locations'], ['members', 'Members'], ['tokens', 'API tokens'], ['storage', 'Storage'], ['audit', 'Audit log']] as const;
+const TABS = [['general', 'General'], ['locations', 'Locations'], ['members', 'Members'], ['tokens', 'API tokens'], ['storage', 'Storage'], ['planning-center', 'Planning Center'], ['audit', 'Audit log']] as const;
 
 export function SettingsPage() {
   const loc = useLocation();
@@ -24,6 +25,7 @@ export function SettingsPage() {
       {seg === 'members' && can('admin') && <Members />}
       {seg === 'tokens' && can('admin') && <Tokens />}
       {seg === 'storage' && <Storage />}
+      {seg === 'planning-center' && can('admin') && <PlanningCenterTab />}
       {seg === 'audit' && can('admin') && <Audit />}
     </>
   );

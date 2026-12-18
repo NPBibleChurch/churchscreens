@@ -7,6 +7,7 @@ import { playlistRoutes } from './playlists.js';
 import { screenRoutes } from './screens.js';
 import { scheduleRoutes } from './schedules.js';
 import { aiRoutes } from './ai.js';
+import { pcoRoutes } from './pco.js';
 
 /** Everything scoped to one organization. Mounted at `/api/v1` (self-hosted) and `/api/v1/orgs/:org`. */
 export function orgRoutes(ctx: Ctx) {
@@ -18,5 +19,6 @@ export function orgRoutes(ctx: Ctx) {
     await screenRoutes(app, ctx);
     await scheduleRoutes(app, ctx);
     await aiRoutes(app, ctx);
+    await pcoRoutes(app, ctx);
   };
 }

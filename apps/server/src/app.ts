@@ -17,6 +17,7 @@ import { HttpError, authenticate, guard } from './http.js';
 import { authRoutes } from './routes/auth.js';
 import { orgsRoutes } from './routes/orgs.js';
 import { orgRoutes } from './routes/org/index.js';
+import { pcoOauthRoutes } from './routes/pco-oauth.js';
 import { deviceRoutes, serveBlob } from './routes/device.js';
 import { adminWsRoutes } from './routes/admin-ws.js';
 import { verifyAssetSig } from './security.js';
@@ -63,6 +64,7 @@ export async function buildApp(ctx: Ctx, loggerInstance: any): Promise<FastifyIn
 
   await app.register(async (api) => {
     await authRoutes(api, ctx);
+    await pcoOauthRoutes(api, ctx);
     await orgsRoutes(api, ctx);
     await api.register(orgRoutes(ctx));
     await api.register(orgRoutes(ctx), { prefix: '/orgs/:org' });

@@ -19,6 +19,7 @@ export function loadAi(ctx: Pick<Ctx, 'cfg'>, org: OrgDoc): AiSettings | null {
   return { provider: a.provider, model: a.model, baseUrl: a.baseUrl ?? null, apiKey };
 }
 
+const EventBody = z.object({ event: z.object({ name: z.string().max(200), startsAt: z.string().max(40), endsAt: z.string().max(40).nullable().optional(), allDay: z.boolean().optional(), location: z.string().max(200).optional(), summary: z.string().max(1500).optional() }).optional() });
 const Suggestion = z.object({
   title: z.string().trim().max(120).catch(''),
   subtitle: z.string().trim().max(200).catch(''),
@@ -88,6 +89,7 @@ export async function aiRoutes(app: FastifyInstance, ctx: Ctx) {
     const buf = await toBuffer(await ctx.storage.createReadStream(rend.blobKey), 4 * 1024 * 1024);
     const existing = (await ctx.d.c.slides.distinct('tags', { orgId: org._id })).filter((t): t is string => typeof t === 'string').slice(0, 40);
     const today = DateTime.now().setZone(org.timezone);
+    const ev = EventBody.safeParse(req.body ?? {}).data?.event;
     let raw: unknown;
     try {
       raw = await askJson(ai, {
@@ -98,7 +100,7 @@ Return JSON with exactly these keys:
 - "subtitle": one line for staff, at most 100 characters: when and where, if the image says. Use "" if it does not.
 - "tags": up to 4 short lowercase tags for finding it later, such as "youth", "outreach" or "service".${existing.length ? ` Prefer these existing tags when they fit: ${existing.join(', ')}.` : ''}
 - "eventDate": the date of the event as YYYY-MM-DD, or null if the image shows no date. If no year is printed, use the next matching date on or after today. For a range, use the last day.
-If the image has no readable text, describe what it shows in the title.`,
+If the image has no readable text, describe what it shows in the title.${ev ? `\n\nThe church's calendar lists this event, and the calendar is the authority on the name, date and place. Use the picture only to improve the wording and choose tags.\nCalendar entry: ${ev.name}; ${ev.startsAt}${ev.allDay ? ' (all day)' : ''}; ${ev.location || 'no place given'}; ${ev.summary || 'no description'}.` : ''}`,
         image: { mime: rend.mime, base64: buf.toString('base64') },
       }, rt);
     } catch (e) { if (e instanceof AiError) throw new HttpError(e.status === 422 ? 422 : 502, e.message, 'ai_failed'); throw e; }
@@ -106,10 +108,10 @@ If the image has no readable text, describe what it shows in the title.`,
     const tags = [...new Set(s.tags.map((t) => String(t).toLowerCase().replace(/[^a-z0-9 -]/g, '').trim()).filter((t) => t.length >= 2 && t.length <= 24))].slice(0, 4);
     // The slide stops playing at the end of the event day. A date that already passed, or one far away, is ignored.
     let endsAt: string | null = null;
-    if (s.eventDate) {
-      const d = DateTime.fromISO(s.eventDate, { zone: org.timezone }).endOf('day');
+    if (ev?.startsAt || s.eventDate) {
+      const d = ev?.startsAt ? DateTime.fromISO(ev.endsAt ?? ev.startsAt, { zone: org.timezone }).endOf('day') : DateTime.fromISO(s.eventDate!, { zone: org.timezone }).endOf('day');
       if (d.isValid && d > today && d < today.plus({ years: 1 })) endsAt = d.toUTC().toISO();
     }
-    return { title: s.title.slice(0, 80), subtitle: s.subtitle.slice(0, 120), tags, eventDate: endsAt ? s.eventDate : null, endsAt };
+    return { title: s.title.slice(0, 80), subtitle: s.subtitle.slice(0, 120), tags, eventDate: endsAt ? DateTime.fromISO(endsAt).setZone(org.timezone).toISODate() : null, endsAt };
   });
 }

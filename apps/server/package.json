@@ -24,6 +24,8 @@
     "@fastify/swagger": "^9.5.0",
     "@fastify/swagger-ui": "^6.1.5",
     "@fastify/websocket": "^11.0.0",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/source-serif-4": "^5.3.2",
     "ag-psd": "^34.2.8",
     "agenda": "^6.0.0",
     "argon2": "^0.44.0",
@@ -35,6 +37,7 @@
     "nodemailer": "^7.0.0",
     "pino": "^10.4.0",
     "pino-pretty": "^13.0.0",
+    "satori": "^0.67.1",
     "sharp": "^0.34.0",
     "zod": "^4.6.7"
   },

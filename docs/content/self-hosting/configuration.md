@@ -62,6 +62,17 @@ See [Email](/self-hosting/email) for what to set for each provider.
 | `SMTP_USER`, `SMTP_PASS` | | Login. |
 | `SMTP_FROM` | `ChurchScreens <no-reply@localhost>` | The From address. It must be one your provider allows you to send from. |
 
+## Planning Center
+
+Optional. Without these, an admin connects Planning Center with a personal access token in **Settings → Planning Center**. See [Planning Center](/using/planning-center).
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `PCO_CLIENT_ID`, `PCO_CLIENT_SECRET` | | The Client ID and Secret of an OAuth application you create at [api.planningcenteronline.com/oauth/applications](https://api.planningcenteronline.com/oauth/applications). When both are set, admins see a **Connect with Planning Center** button instead of the token fields. |
+| `PCO_API_URL` | `https://api.planningcenteronline.com` | Only change this for testing against a mock. |
+
+Register this redirect URI on the OAuth application, exactly: `PUBLIC_URL` followed by `/api/v1/pco/oauth/callback`, for example `https://screens.example.org/api/v1/pco/oauth/callback`. One application serves every church on a multi-tenant server.
+
 ## Process
 
 | Variable | Default | Meaning |

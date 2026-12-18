@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { relativeTime } from '@churchscreens/shared';
 import { Banner, Button, Card, SegmentedControl, TextField } from '../ds';
 import { AssetPicker } from '../components/AssetPicker';
+import { CalendarPicker, eventLabel, type PickOpts } from '../components/CalendarPicker';
 import { Crumbs, ErrorNote, Ico, IconButton, PageHeader, Spinner, StatusBadges, Thumb, useConfirm, useToast } from '../ui';
 import { oapi, errMsg } from '../lib/api';
 import { useOrgQuery, useSession } from '../lib/session';
@@ -150,12 +151,12 @@ function EditView({ slide }: { slide?: any }) {
   const [suggesting, setSuggesting] = React.useState(false);
   const [suggested, setSuggested] = React.useState('');
   const nameTitle = React.useRef('');
-  const suggest = async (assetId: string) => {
+  const suggest = async (assetId: string, event?: any) => {
     setSuggesting(true); setSuggested('');
     try {
       let s: any = null;
       for (let i = 0; i < 12 && !s; i++) { // a fresh upload may still be processing
-        try { s = await oapi.post<any>(`/assets/${assetId}/suggest`, {}); } catch (e: any) { if (e?.code !== 'not_ready' && e?.status !== 409) throw e; await new Promise((r) => setTimeout(r, 2500)); }
+        try { s = await oapi.post<any>(`/assets/${assetId}/suggest`, event ? { event } : {}); } catch (e: any) { if (e?.code !== 'not_ready' && e?.status !== 409) throw e; await new Promise((r) => setTimeout(r, 2500)); }
       }
       if (!s) return;
       setF((x) => {
@@ -170,6 +171,33 @@ function EditView({ slide }: { slide?: any }) {
       setSuggested(s.endsAt ? 'Filled in from the graphic, including an end date. Check them before you save.' : 'Filled in from the graphic. Check them before you save.');
     } catch (e) { toast(errMsg(e), 'offline'); } finally { setSuggesting(false); }
   };
+  // Planning Center: start from a calendar event. The calendar is authoritative for the title and dates; AI assist polishes the wording.
+  const pco = orgQ.data?.settings?.pco;
+  const [calOpen, setCalOpen] = React.useState(false);
+  const [calBusy, setCalBusy] = React.useState(false);
+  const fromEvent = async (ev: any, o: PickOpts) => {
+    setCalOpen(false); setCalBusy(true); setSuggested('');
+    try {
+      const start = DateTime.fromISO(ev.startsAt, { zone: tz });
+      const end = o.endMode === 'end' && ev.endsAt ? DateTime.fromISO(ev.endsAt, { zone: tz }) : (ev.endsAt ? DateTime.fromISO(ev.endsAt, { zone: tz }) : start).endOf('day');
+      const from = o.leadDays > 0 ? start.minus({ days: o.leadDays }).startOf('day') : null;
+      const win = { startsAt: from && from > DateTime.now() ? from.toUTC().toISO() : null, endsAt: end.toUTC().toISO() };
+      const label = eventLabel(ev, tz);
+      let assetPatch: Partial<Form> = {};
+      if (o.useImage) { const a = await oapi.post<any>(`/calendar/events/${encodeURIComponent(ev.id)}/image`, {}); assetPatch = { assetId: a.id, asset: a }; nameTitle.current = ''; }
+      setF((x) => ({ ...x, ...assetPatch, title: ev.name, kicker: aiOn ? '' : label, tags: aiOn ? [] : x.tags, window: { ...x.window, ...win } }));
+      const ctxEv = { name: ev.name, startsAt: ev.startsAt, endsAt: ev.endsAt, allDay: ev.allDay, location: ev.location, summary: ev.summary };
+      if (aiOn) {
+        try {
+          const s = assetPatch.assetId ? await (async () => { for (let i = 0; i < 12; i++) { try { return await oapi.post<any>(`/assets/${assetPatch.assetId}/suggest`, { event: ctxEv }); } catch (e: any) { if (e?.code !== 'not_ready' && e?.status !== 409) throw e; await new Promise((r) => setTimeout(r, 2500)); } } return null; })() : await oapi.post<any>('/calendar/describe', { event: ctxEv });
+          setF((x) => ({ ...x, title: s?.title || x.title, kicker: s?.subtitle || label, tags: s?.tags?.length ? s.tags : x.tags }));
+        } catch { setF((x) => ({ ...x, kicker: x.kicker || label })); }
+      }
+      setSuggested(assetPatch.assetId ? 'Filled in from Planning Center, including its image. Check the details before you save.' : 'Filled in from Planning Center. Choose a graphic, then check the details before you save.');
+    } catch (e) { toast(errMsg(e), 'offline'); } finally { setCalBusy(false); }
+  };
+  const boardQ = useOrgQuery<any>(['board', slide?.id], `/calendar-boards/${slide?.id}`, { enabled: !!slide?.id && !!pco?.connected });
+  const board = boardQ.data;
   const w = f.window;
   const setW = (p: Partial<Win>) => upd({ window: { ...w, ...p } });
   const status = slide?.status as string | undefined;
@@ -218,6 +246,7 @@ function EditView({ slide }: { slide?: any }) {
       {!isNew && slide.pendingRevision && !slide.pendingSubmitted && !admin && <Banner tone="info" title="Your edit isn’t submitted yet">The live version keeps playing until an admin approves your changes.</Banner>}
       {!isNew && slide.pendingSubmitted && !admin && status === 'published' && <Banner tone="pending" title="Edit waiting for approval">An admin will review your changes. The live version keeps playing.</Banner>}
       {!isNew && status === 'published' && slide.paused && <Banner tone="pending" title="This slide is paused">It stays approved and in its playlists, but screens skip it until it’s resumed.</Banner>}
+      {!isNew && board && <Banner tone="info" title="Generated from Planning Center">This slide’s picture is redrawn automatically from your calendar, so changes to the graphic are replaced. <a className="underline" href={`/slides/calendar/${slide.id}`} onClick={(e) => { e.preventDefault(); nav(`/slides/calendar/${slide.id}`); }}>Edit the layout</a>.</Banner>}
       {archived && <Banner tone="info" title="This slide is archived">Restore it to edit or publish it.</Banner>}
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-col gap-6" style={{ flex: '2 1 520px' }}>
@@ -230,6 +259,7 @@ function EditView({ slide }: { slide?: any }) {
                   <SegmentedControl label="Fit" options={[{ value: 'cover', label: 'Fill' }, { value: 'contain', label: 'Fit' }]} value={f.fit} onChange={(v) => upd({ fit: v as any })} />
                   {f.asset?.design && <Button disabled={locked || archived} onClick={() => nav(`/slides/design?asset=${f.assetId}${slide ? `&slide=${slide.id}` : ''}`)}>Edit design</Button>}
                   {isNew && <Button onClick={() => nav('/slides/design')}>Design one</Button>}
+                  {isNew && pco?.connected && <Button disabled={calBusy} onClick={() => setCalOpen(true)}>{calBusy ? 'Importing…' : 'From calendar'}</Button>}
                   <Button disabled={locked || archived} icon="media" onClick={() => setPick(true)}>{f.assetId ? 'Change graphic' : 'Choose graphic'}</Button>
                   {aiOn && f.assetId && f.asset?.type !== 'stream' && <Button disabled={locked || archived || suggesting} onClick={() => void suggest(f.assetId)}>{suggesting ? 'Reading…' : 'Suggest details'}</Button>}
                 </div>
@@ -310,6 +340,7 @@ function EditView({ slide }: { slide?: any }) {
         </div>
       </div>
       <AssetPicker open={pick} onClose={() => setPick(false)} onPick={(a) => { const nt = a.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '); nameTitle.current = f.title ? '' : nt; upd({ assetId: a.id, asset: a, title: f.title || nt }); if (aiOn && a.type !== 'stream') void suggest(a.id); }} />
+      {pco?.connected && <CalendarPicker open={calOpen} onClose={() => setCalOpen(false)} onPick={(e, o) => void fromEvent(e, o)} tz={tz} defaults={{ leadDays: pco.options.leadDays, endMode: pco.options.endMode }} />}
       {confirmNode}
     </>
   );

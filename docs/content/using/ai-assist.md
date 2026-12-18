@@ -58,3 +58,7 @@ The server will not call a private network address by default, the same rule tha
 | This model cannot read images | Choose a vision-capable model. |
 | Limiting requests, or out of credit | Check the provider's billing page. |
 | This file is still processing | Wait for the media item to finish processing. A new upload is retried for you. |
+
+## With Planning Center
+
+If you start a slide with [**From calendar**](/using/planning-center), AI assist treats the calendar event as the authority on the name, date and place, and only improves the wording and picks tags. When the event has an image, the model reads the flyer too. See [Planning Center](/using/planning-center).

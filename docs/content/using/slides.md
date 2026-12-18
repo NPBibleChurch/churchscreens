@@ -28,7 +28,7 @@ Use **Search** to find a slide by title or tag, and click a tag chip under the t
 ::: steps
 1. **Choose New slide** (top right of **Slides**, or on the **Dashboard**).
 
-2. **Pick the graphic.** Upload a new file, or choose one already in your [media library](/using/media). You can also choose [Design a slide](/using/slide-designer) to make one in the browser. If your church has turned on [AI assist](/using/ai-assist), the details below are suggested for you.
+2. **Pick the graphic.** Upload a new file, or choose one already in your [media library](/using/media). You can also choose [Design a slide](/using/slide-designer) to make one in the browser. If your church has turned on [AI assist](/using/ai-assist), the details below are suggested for you. If it has connected [Planning Center](/using/planning-center), **From calendar** starts the slide from an event.
 
 3. **Fill in the details.**
 

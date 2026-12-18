@@ -43,6 +43,15 @@ export async function assetsJson(ctx: Ctx, assets: AssetDoc[]) {
   return assets.map((a) => assetJson(ctx, a, rends.filter((r) => String(r.assetId) === String(a._id))));
 }
 
+/** Removes an asset, its renditions, and any stored file nothing else uses. */
+export async function purgeAsset(ctx: Ctx, a: AssetDoc) {
+  const rs = await ctx.d.c.renditions.find({ assetId: a._id }).toArray();
+  await ctx.d.c.renditions.deleteMany({ assetId: a._id });
+  for (const x of rs) if (!(await ctx.d.c.renditions.countDocuments({ blobKey: x.blobKey })) && !(await ctx.d.c.assets.countDocuments({ 'source.blobKey': x.blobKey, _id: { $ne: a._id } }))) await ctx.storage.remove(x.blobKey).catch(() => {});
+  await ctx.d.c.assets.deleteOne({ _id: a._id });
+  await ctx.jobs.cancelFor(String(a._id));
+}
+
 async function checkQuota(ctx: Ctx, oa: OrgAuth, incoming: number) {
   const mb = oa.org.settings.maxUploadMb;
   if (incoming > mb * 1024 * 1024) throw new HttpError(413, `That file is larger than the ${mb} MB limit for uploads.`, 'too_large');
@@ -51,7 +60,7 @@ async function checkQuota(ctx: Ctx, oa: OrgAuth, incoming: number) {
 }
 
 /** Validates the file, stores the original, and queues processing. Bad files fail here, not on a Sunday. */
-export async function createAssetFromFile(ctx: Ctx, oa: OrgAuth, f: { tmpPath: string; filename: string; mime?: string; name?: string; tags?: string[] }): Promise<AssetDoc> {
+export async function createAssetFromFile(ctx: Ctx, oa: OrgAuth, f: { tmpPath: string; filename: string; mime?: string; name?: string; tags?: string[]; quiet?: boolean }): Promise<AssetDoc> {
   const ext = path.extname(f.filename).toLowerCase();
   const stat = await fsp.stat(f.tmpPath);
   await checkQuota(ctx, oa, stat.size);
@@ -82,7 +91,7 @@ export async function createAssetFromFile(ctx: Ctx, oa: OrgAuth, f: { tmpPath: s
   };
   await ctx.d.c.assets.insertOne(asset);
   await ctx.d.c.renditions.insertOne({ _id: new ObjectId(), orgId: oa.org._id, assetId: asset._id, kind: 'original', blobKey: stored.blobKey, sha256: stored.sha256, bytes: stored.bytes, mime, width: meta.width, height: meta.height, status: 'ready', createdAt: now });
-  await audit(ctx, oa.org._id, oa.actor, 'asset.upload', { type: 'asset', id: String(asset._id), name: asset.name });
+  if (!f.quiet) await audit(ctx, oa.org._id, oa.actor, 'asset.upload', { type: 'asset', id: String(asset._id), name: asset.name });
   await ctx.jobs.enqueueProcess(String(asset._id));
   void ctx.events.publish({ type: 'asset.created', orgId: String(oa.org._id), assetId: String(asset._id) });
   return asset;
@@ -177,11 +186,7 @@ export async function assetRoutes(app: FastifyInstance, ctx: Ctx) {
     const oa = req.oa!; const a = await getOwned(ctx.d.c.assets, req.params.id, oa, 'That asset');
     const used = await ctx.d.c.slides.find({ orgId: oa.org._id, assetId: String(a._id), status: { $ne: 'archived' } }).project({ title: 1 }).toArray();
     if (used.length) throw new HttpError(409, `This is used by ${used.length} slide${used.length === 1 ? '' : 's'} (${used.slice(0, 3).map((s: any) => s.title).join(', ')}). Archive those slides first.`, 'in_use');
-    const rs = await ctx.d.c.renditions.find({ assetId: a._id }).toArray();
-    await ctx.d.c.renditions.deleteMany({ assetId: a._id });
-    for (const x of rs) if (!(await ctx.d.c.renditions.countDocuments({ blobKey: x.blobKey })) && !(await ctx.d.c.assets.countDocuments({ 'source.blobKey': x.blobKey, _id: { $ne: a._id } }))) await ctx.storage.remove(x.blobKey).catch(() => {});
-    await ctx.d.c.assets.deleteOne({ _id: a._id });
-    await ctx.jobs.cancelFor(String(a._id));
+    await purgeAsset(ctx, a);
     await audit(ctx, oa.org._id, oa.actor, 'asset.delete', { type: 'asset', id: String(a._id), name: a.name });
     changed(ctx, oa, 'asset');
     return { ok: true };

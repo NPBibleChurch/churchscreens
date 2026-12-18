@@ -108,6 +108,7 @@ export async function pcoRoutes(app: FastifyInstance, ctx: Ctx) {
     const { buf, mime } = await download(ev.imageUrl, ctx.cfg.ALLOW_PRIVATE_URLS);
     const filename = `${ev.name.replace(/[^\w ]+/g, '').trim().slice(0, 60) || 'event'}${EXT[mime]}`;
     const tmp = path.join(ctx.cfg.tmpPathAbs, `pco-${crypto.randomBytes(6).toString('hex')}${EXT[mime]}`);
+    await fsp.mkdir(ctx.cfg.tmpPathAbs, { recursive: true });
     await fsp.writeFile(tmp, buf);
     try { const asset = await createAssetFromFile(ctx, oa, { tmpPath: tmp, filename, mime, name: ev.name.slice(0, 100), tags: ['planning-center'] }); changed(ctx, oa, 'asset', false); reply.code(201); return (await assetsJson(ctx, [asset]))[0]; }
     finally { await fsp.rm(tmp, { force: true }); }

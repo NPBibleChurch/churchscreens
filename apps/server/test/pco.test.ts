@@ -193,6 +193,7 @@ describe.skipIf(!reachable)('Planning Center API', () => {
 
   let assetId = '';
   it('imports an event picture into the media library', async () => {
+    fs.rmSync(ctx.cfg.tmpPathAbs, { recursive: true, force: true });
     const evs = (await call('GET', '/api/v1/calendar/events?refresh=true')).json().events as CalEvent[];
     const r = await call('POST', `/api/v1/calendar/events/${evs[0].id}/image`, {}); expect(r.statusCode).toBe(201);
     assetId = r.json().id; expect(r.json()).toMatchObject({ type: 'image', name: 'Youth Group' });
@@ -221,6 +222,7 @@ describe.skipIf(!reachable)('Planning Center API', () => {
     expect((await call('POST', '/api/v1/calendar-boards/preview', { config: { style: { bg: 'nope' } } })).statusCode).toBe(400);
   });
   it('creates a calendar slide: a draft slide whose picture is ready', async () => {
+    fs.rmSync(ctx.cfg.tmpPathAbs, { recursive: true, force: true }); // an S3-backed server has no scratch folder until something makes it
     const r = await call('POST', '/api/v1/calendar-boards', { config: cfg, tags: ['lobby'] }); expect(r.statusCode).toBe(201);
     slideId = r.json().slideId; const s = (await call('GET', `/api/v1/slides/${slideId}`)).json();
     expect(s).toMatchObject({ status: 'draft', title: 'This week at church', durationSec: 15 }); expect(s.asset).toMatchObject({ type: 'image', status: 'ready' });

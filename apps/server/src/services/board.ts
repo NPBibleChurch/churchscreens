@@ -45,6 +45,7 @@ const sysAuth = (org: OrgDoc, userId: string): OrgAuth => ({ org, role: 'admin',
 export async function createBoardAsset(ctx: Ctx, org: OrgDoc, userId: string, cfg: BoardConfig, png: Buffer): Promise<AssetDoc> { return makeAsset(ctx, org, userId, cfg, png); }
 async function makeAsset(ctx: Ctx, org: OrgDoc, userId: string, cfg: BoardConfig, png: Buffer): Promise<AssetDoc> {
   const tmp = path.join(ctx.cfg.tmpPathAbs, `board-${crypto.randomBytes(6).toString('hex')}.png`);
+  await fsp.mkdir(ctx.cfg.tmpPathAbs, { recursive: true }); // with S3 storage nothing else creates it
   await fsp.writeFile(tmp, png);
   try { return await createAssetFromFile(ctx, sysAuth(org, userId), { tmpPath: tmp, filename: 'calendar.png', mime: 'image/png', name: (cfg.title || 'Calendar').slice(0, 100), tags: ['calendar-board'], quiet: true }); }
   finally { await fsp.rm(tmp, { force: true }); }

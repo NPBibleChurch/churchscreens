@@ -12,7 +12,7 @@
     "sidebar": { "collapsible": true, "defaultCollapsed": false },
     "optionsMenu": { "position": "sidebar-top", "components": { "search": true, "themeSwitch": true } },
     "footer": { "style": "minimal", "content": "ChurchScreens is open source under the MIT license.", "branding": false },
-    "editLink": { "enabled": true, "baseUrl": "https://github.com/NPBibleChurch/churchscreens/edit/main/docs-site/content", "text": "Edit this page on GitHub" }
+    "editLink": { "enabled": true, "baseUrl": "https://github.com/NPBibleChurch/churchscreens/edit/main/docs/content", "text": "Edit this page on GitHub" }
   },
   "theme": { "name": "default", "appearance": "system", "codeHighlight": true, "customCss": ["/assets/css/churchscreens.css"] },
   "minify": true,

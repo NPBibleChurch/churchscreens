@@ -22,7 +22,7 @@ ChurchScreens is a TypeScript monorepo (server and web) plus a Swift package (th
 | `apps/web` | The React and Tailwind admin |
 | `clients/mac` | The Swift Mac player |
 | `design-system/` | The tokens and components the admin loads |
-| `docs-site/` | This documentation |
+| `docs/` | This documentation |
 | `tools/` | Release signing, docs screenshots, and demo and NDI debugging helpers |
 
 ## Run it

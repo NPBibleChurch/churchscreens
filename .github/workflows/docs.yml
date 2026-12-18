@@ -3,9 +3,9 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: ['docs-site/**', '.github/workflows/docs.yml']
+    paths: ['docs/**', '.github/workflows/docs.yml']
   pull_request:
-    paths: ['docs-site/**']
+    paths: ['docs/**']
   workflow_dispatch:
 
 permissions:
@@ -25,17 +25,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: docs-site/package-lock.json
+          cache-dependency-path: docs/package-lock.json
       - run: npm ci
-        working-directory: docs-site
+        working-directory: docs
       - run: npm run build
-        working-directory: docs-site
+        working-directory: docs
       - run: npm run validate
-        working-directory: docs-site
+        working-directory: docs
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
-          path: docs-site/site
+          path: docs/site
 
   deploy:
     name: Deploy to GitHub Pages

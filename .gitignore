@@ -11,6 +11,6 @@ shots
 .env.dev
 clients/mac/dist
 clients/mac/Resources/AppIcon.icns
-docs-site/site
-docs-site/.docmd
+docs/site
+docs/.docmd
 docs/screenshots/

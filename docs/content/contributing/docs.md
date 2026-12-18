@@ -5,12 +5,12 @@ description: "How this site is built, previewed and published."
 
 # Writing these docs
 
-This site is built with [docmd](https://docmd.io) from Markdown in `docs-site/content`, and published to GitHub Pages by GitHub Actions whenever `docs-site/` changes on `main`.
+This site is built with [docmd](https://docmd.io) from Markdown in `docs/content`, and published to GitHub Pages by GitHub Actions whenever `docs/` changes on `main`.
 
 ## Preview while writing
 
 ```bash
-cd docs-site
+cd docs
 npm install
 npm run dev        # live preview
 ```
@@ -26,9 +26,9 @@ npm run validate
 
 | Path | What |
 |---|---|
-| `docs-site/content/` | The pages, one Markdown file each |
-| `docs-site/docmd.config.json` | Title, theme and the **sidebar navigation** |
-| `docs-site/assets/` | Logo, brand styles and screenshots |
+| `docs/content/` | The pages, one Markdown file each |
+| `docs/docmd.config.json` | Title, theme and the **sidebar navigation** |
+| `docs/assets/` | Logo, brand styles and screenshots |
 
 A new page must be added to `navigation` in `docmd.config.json` to appear in the sidebar.
 
@@ -55,7 +55,7 @@ The screenshots come from a demo church so nothing real is shown. To regenerate 
 2. Capture them:
 
    ```bash
-   node tools/docs-shots.mjs http://localhost:8082 docs-site/assets/img
+   node tools/docs-shots.mjs http://localhost:8082 docs/assets/img
    ```
 :::
 
@@ -63,4 +63,4 @@ The script logs in as the demo owner, uses a 1280 × 800 light-theme window, and
 
 ## Publishing
 
-On every push to `main` that changes `docs-site/**`, the **Docs** workflow builds the site and deploys it. The repository's **Settings → Pages → Source** must be set to **GitHub Actions** (once).
+On every push to `main` that changes `docs/**`, the **Docs** workflow builds the site and deploys it. The repository's **Settings → Pages → Source** must be set to **GitHub Actions** (once).

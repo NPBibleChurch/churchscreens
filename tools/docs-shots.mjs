@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const sharp = require('sharp');
 
 const base = process.argv[2] ?? 'http://localhost:8082';
-const out = path.resolve(process.argv[3] ?? 'docs-site/assets/img');
+const out = path.resolve(process.argv[3] ?? 'docs/assets/img');
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, colorScheme: 'light', timezoneId: 'America/Indiana/Indianapolis' });

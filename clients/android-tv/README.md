@@ -10,6 +10,6 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Layout: `core/` (API client, manifest models, timeline engine, asset cache, sync engine; no UI),
-`ui/` (setup, pairing, status panel, player). User docs are in `docs-site/content/android-tv`.
+`ui/` (setup, pairing, status panel, player). User docs are in `docs/content/android-tv`.
 Release signing is optional and read from `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`,
 `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.

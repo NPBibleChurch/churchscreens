@@ -8,6 +8,10 @@ import { screenRoutes } from './screens.js';
 import { scheduleRoutes } from './schedules.js';
 import { aiRoutes } from './ai.js';
 import { pcoRoutes } from './pco.js';
+import { alertRoutes } from './alerts.js';
+import { webhookRoutes } from './webhooks.js';
+import { submissionRoutes } from './submissions.js';
+import { dataRoutes } from './data.js';
 
 /** Everything scoped to one organization. Mounted at `/api/v1` (self-hosted) and `/api/v1/orgs/:org`. */
 export function orgRoutes(ctx: Ctx) {
@@ -20,5 +24,9 @@ export function orgRoutes(ctx: Ctx) {
     await scheduleRoutes(app, ctx);
     await aiRoutes(app, ctx);
     await pcoRoutes(app, ctx);
+    await alertRoutes(app, ctx);
+    await webhookRoutes(app, ctx);
+    await submissionRoutes(app, ctx);
+    await dataRoutes(app, ctx);
   };
 }

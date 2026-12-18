@@ -49,6 +49,10 @@
         { "title": "Planning Center", "path": "/using/planning-center" },
         { "title": "This week at church", "path": "/using/calendar-slide" },
         { "title": "Weekly digest", "path": "/using/weekly-digest" },
+        { "title": "Urgent messages", "path": "/using/urgent-messages" },
+        { "title": "Submission link", "path": "/using/submissions" },
+        { "title": "Webhooks and Slack", "path": "/using/webhooks" },
+        { "title": "Backup and import", "path": "/using/backup" },
         { "title": "AI assist", "path": "/using/ai-assist" },
         { "title": "Your account", "path": "/using/account" }
       ]

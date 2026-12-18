@@ -6,6 +6,7 @@ import { Dialog, Empty, ErrorNote, Ico, PageHeader, Spinner, useConfirm, useToas
 import { errMsg, oapi } from '../lib/api';
 import { useOrgQuery, useSession } from '../lib/session';
 import { bytes } from '../ui';
+import { UrgentBanner, UrgentDialog } from '../components/Urgent';
 
 const RES = [{ value: '1280x720', label: '1280 × 720 (HD)' }, { value: '1920x1080', label: '1920 × 1080 (Full HD)' }, { value: '3840x2160', label: '3840 × 2160 (4K)' }];
 /** What the player is sending to: older players only report `ndi`. */
@@ -21,6 +22,7 @@ export function ScreensPage() {
   const [pair, setPair] = React.useState(!!sp.get('pair'));
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [grp, setGrp] = React.useState(false);
+  const [urgent, setUrgent] = React.useState(false);
   React.useEffect(() => { if (sp.get('pair')) { setPair(true); setSp({}, { replace: true }); } }, [sp, setSp]);
   // Deep link from the dashboard: /screens?open=<id> opens that screen.
   React.useEffect(() => { const id = sp.get('open'); if (id) { setOpenId(id); setSp({}, { replace: true }); } }, [sp, setSp]);
@@ -28,7 +30,9 @@ export function ScreensPage() {
   return (
     <>
       <PageHeader title="Screens" sub="Each screen is a display or output that plays your schedule."
-        actions={can('admin') && <><Button onClick={() => setGrp(true)}>Groups</Button><Button variant="primary" icon="plus" onClick={() => setPair(true)}>Pair a screen</Button></>} />
+        actions={can('admin') && <><Button icon="alert" onClick={() => setUrgent(true)}>Urgent message</Button><Button onClick={() => setGrp(true)}>Groups</Button><Button variant="primary" icon="plus" onClick={() => setPair(true)}>Pair a screen</Button></>} />
+      <UrgentBanner />
+      <UrgentDialog open={urgent} onClose={() => setUrgent(false)} />
       {list.isLoading ? <Spinner /> : list.isError ? <ErrorNote error={list.error} /> : list.data!.length === 0 ? (
         <Empty icon="screens" title="No screens yet" action={can('admin') && <Button variant="primary" onClick={() => setPair(true)}>Pair your first screen</Button>}>
           Install a ChurchScreens player on the device that feeds your display, then enter the pairing code it shows.

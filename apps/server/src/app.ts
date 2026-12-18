@@ -20,6 +20,7 @@ import { orgRoutes } from './routes/org/index.js';
 import { pcoOauthRoutes } from './routes/pco-oauth.js';
 import { deviceRoutes, serveBlob } from './routes/device.js';
 import { adminWsRoutes } from './routes/admin-ws.js';
+import { submitRoutes } from './routes/submit.js';
 import { verifyAssetSig } from './security.js';
 
 export async function buildApp(ctx: Ctx, loggerInstance: any): Promise<FastifyInstance> {
@@ -66,6 +67,7 @@ export async function buildApp(ctx: Ctx, loggerInstance: any): Promise<FastifyIn
     await authRoutes(api, ctx);
     await pcoOauthRoutes(api, ctx);
     await orgsRoutes(api, ctx);
+    await submitRoutes(api, ctx);
     await api.register(orgRoutes(ctx));
     await api.register(orgRoutes(ctx), { prefix: '/orgs/:org' });
     await api.register(async (ws) => adminWsRoutes(ws, ctx));

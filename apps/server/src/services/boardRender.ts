@@ -20,7 +20,7 @@ const FONT_PKG = { sans: ['inter', 'Inter'], serif: ['source-serif-4', 'Serif'] 
 type SatoriFont = { name: string; data: Buffer; weight: 400 | 600 | 700 | 800; style: 'normal' };
 let fontsP: Promise<SatoriFont[]> | null = null;
 /** Latin and Latin Extended (accents) in four weights of each family. */
-function loadFonts(): Promise<SatoriFont[]> {
+export function loadFonts(): Promise<SatoriFont[]> {
   fontsP ??= (async () => {
     const req = createRequire(import.meta.url); const out: SatoriFont[] = [];
     for (const [pkg, name] of Object.values(FONT_PKG)) {
@@ -33,8 +33,8 @@ function loadFonts(): Promise<SatoriFont[]> {
 }
 
 const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16); const f = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
-const onColor = (hex: string) => (lum(hex) > 0.45 ? '#14201b' : '#ffffff');
-const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
+export const onColor = (hex: string) => (lum(hex) > 0.45 ? '#14201b' : '#ffffff');
+export const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
 
 // ---- choosing what to show ----
 export interface Shown { ev: CalEvent; extra: number }
@@ -82,8 +82,8 @@ function metaText(s: Shown, cfg: BoardConfig, tz: string, withDay: boolean): str
 
 // ---- drawing ----
 type Style = Record<string, string | number>;
-interface Node { type: string; props: { style: Style; children?: Node | string | (Node | string | null)[]; src?: string; width?: number; height?: number } }
-const el = (style: Style, children?: Node['props']['children']): Node => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } });
+export interface Node { type: string; props: { style: Style; children?: Node | string | (Node | string | null)[]; src?: string; width?: number; height?: number } }
+export const el = (style: Style, children?: Node['props']['children']): Node => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } });
 const SIZE = { small: 0.85, medium: 1, large: 1.15 } as const;
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 void DOW;

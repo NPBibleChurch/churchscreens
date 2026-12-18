@@ -48,3 +48,9 @@ Screens are viewed from a distance. Use **Large** text, keep headlines short, an
 ## What it is not
 
 The designer is deliberately small. It has no images, shapes or multiple text boxes. If you need a logo, a photo or a layout, make the graphic elsewhere (Canva, Photoshop, Keynote) and upload it. See [Media library](/using/media).
+
+## Add a QR code
+
+Turn on **QR code** in the designer to put a scannable code in one corner. Paste a link, such as a sign-up or giving page, and add an optional caption like “Scan to sign up”. Choose a corner and a size.
+
+The code is always black on a white card, so phones can read it from across the room. Your words move out of the way of the code. Use a short link: very long ones make a dense code that is hard to scan.

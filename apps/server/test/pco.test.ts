@@ -92,7 +92,6 @@ try { const c = new MongoClient(base, { serverSelectionTimeoutMS: 1500 }); await
 describe.skipIf(!reachable)('Planning Center API', () => {
   let app: FastifyInstance; let ctx: Ctx; let dir: string; let cookie = '';
   let pco: http.Server; let pcoUrl = ''; const seen: { url: string; auth?: string }[] = [];
-  const png = fs.readFileSync(new URL('./fixture.png', import.meta.url).pathname.replace('fixture.png', 'nonexistent'), { flag: 'a+' }); void png;
   const json = { 'content-type': 'application/json' };
   const day = (n: number, h = 18) => DateTime.now().setZone(tz).plus({ days: n }).set({ hour: h, minute: 0, second: 0, millisecond: 0 }).toUTC().toISO()!;
   let inst: any[] = []; let canceled = false;

@@ -7,6 +7,7 @@ import { isPsd, psdToPng } from './psd.js';
 import { ObjectId } from 'mongodb';
 import type { Ctx } from '../context.js';
 import type { AssetDoc, RenditionDoc } from '../db.js';
+import { emitHook } from './webhooks.js';
 import { memoryLimitMb, videoProfile, type VideoProfile } from './videoProfile.js';
 
 export interface VideoProbe {
@@ -147,6 +148,7 @@ async function claim(ctx: Ctx, assetId: string): Promise<{ asset: AssetDoc; atte
   const attempt = asset.attempts ?? 1;
   if (attempt > MAX_ATTEMPTS) {
     await c.assets.updateOne({ _id: id }, { $set: { status: 'failed', error: giveUpMessage(asset), heartbeatAt: null, updatedAt: new Date() } });
+    void announceFailure(ctx, asset, giveUpMessage(asset));
     await ctx.events.publish({ type: 'asset.updated', orgId: String(asset.orgId), assetId });
     return null;
   }
@@ -155,6 +157,12 @@ async function claim(ctx: Ctx, assetId: string): Promise<{ asset: AssetDoc; atte
 
 // On a small instance, keep sharp from holding on to decoded images between jobs.
 if (memoryLimitMb(Number(process.env.PROCESSING_MEMORY_MB) || null) < 1536) { sharp.cache(false); sharp.concurrency(1); }
+
+/** Tells webhooks a file could not be processed. Pictures the app makes itself (calendar slides, urgent messages) stay quiet. */
+async function announceFailure(ctx: Ctx, a: AssetDoc, error?: string | null) {
+  if (a.tags?.some((t) => t === 'calendar-board' || t === 'urgent-message')) return;
+  const org = await ctx.d.c.orgs.findOne({ _id: a.orgId }); if (org) emitHook(ctx, org, 'asset.failed', { title: a.name, error: error ?? undefined, path: '/media' });
+}
 
 export async function processAsset(ctx: Ctx, assetId: string): Promise<void> {
   const { c } = ctx.d;
@@ -178,6 +186,7 @@ export async function processAsset(ctx: Ctx, assetId: string): Promise<void> {
       await c.assets.updateOne({ _id: asset._id }, { $set: { status: 'processing', progress: 0, heartbeatAt: null, error: `Interrupted (${String(e?.message ?? e).slice(0, 160)}) Retrying, attempt ${attempt + 1} of ${MAX_ATTEMPTS}.`, updatedAt: new Date() } });
     } else {
       await c.assets.updateOne({ _id: asset._id }, { $set: { status: 'failed', heartbeatAt: null, error: String(e?.message ?? e).slice(0, 400), updatedAt: new Date() } });
+      void announceFailure(ctx, asset, String(e?.message ?? e).slice(0, 200));
     }
   } finally { clearInterval(beat); }
   if (retry) await ctx.jobs.enqueueProcess(assetId, RETRY_DELAY_SEC);
@@ -196,6 +205,7 @@ export async function recoverStuckAssets(ctx: Ctx): Promise<number> {
   for (const a of lost) {
     if ((a.attempts ?? 0) >= MAX_ATTEMPTS) {
       await c.assets.updateOne({ _id: a._id, status: 'processing' }, { $set: { status: 'failed', error: giveUpMessage(a), heartbeatAt: null, updatedAt: new Date() } });
+      void announceFailure(ctx, a, giveUpMessage(a));
       await ctx.events.publish({ type: 'asset.updated', orgId: String(a.orgId), assetId: String(a._id) });
     } else {
       ctx.log.warn({ assetId: String(a._id), attempts: a.attempts ?? 0 }, 'restarting stuck asset processing');

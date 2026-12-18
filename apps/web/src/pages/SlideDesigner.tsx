@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Banner, Button, Card, SegmentedControl, TextField } from '../ds';
+import QRCode from 'qrcode';
+import { Banner, Button, Card, SegmentedControl, Switch, TextField } from '../ds';
 import { Crumbs, ErrorNote, PageHeader, Spinner, useToast } from '../ui';
 import { oapi, errMsg, tusUpload } from '../lib/api';
 import { useOrgQuery } from '../lib/session';
@@ -10,6 +11,16 @@ import { useOrgQuery } from '../lib/session';
 export type Design = {
   bg: string; bg2: string | null; kicker: string; headline: string; body: string; color: string;
   align: 'left' | 'center' | 'right'; valign: 'top' | 'middle' | 'bottom'; font: 'sans' | 'serif'; headSize: number; bodySize: number;
+  /** A QR code in one corner, such as a sign-up or giving link. */
+  qr?: Qr | null;
+};
+export type Qr = { url: string; label: string; corner: 'tl' | 'tr' | 'bl' | 'br'; size: 'small' | 'medium' | 'large' };
+const QR_PX = { small: 210, medium: 290, large: 380 } as const;
+const DEFAULT_QR: Qr = { url: '', label: 'Scan to sign up', corner: 'br', size: 'medium' };
+/** People often type a bare address. Make it one a phone will open. */
+export const qrText = (u: string) => { const t = u.trim(); return t && !/^[a-z][a-z0-9+.-]*:/i.test(t) && /^[^\s]+\.[^\s]{2,}/.test(t) ? `https://${t}` : t; };
+const qrMatrix = (text: string): { size: number; get: (x: number, y: number) => boolean } | null => {
+  try { const m = QRCode.create(text, { errorCorrectionLevel: 'M' }).modules; return { size: m.size, get: (x, y) => !!m.get(x, y) }; } catch { return null; }
 };
 const W = 1920; const H = 1080; const MARGIN = 140;
 const DEFAULT: Design = { bg: '#123b30', bg2: null, kicker: '', headline: 'Welcome', body: 'We’re glad you’re here.', color: '#ffffff', align: 'center', valign: 'middle', font: 'sans', headSize: 140, bodySize: 60 };
@@ -46,8 +57,11 @@ export function drawSlide(ctx: CanvasRenderingContext2D, d: Design) {
   add(d.kicker, Math.round(d.bodySize * 0.6), 700, 1.3, 28, { caps: true, alpha: 0.8 });
   add(d.headline, d.headSize, 800, 1.1, 40);
   add(d.body, d.bodySize, 500, 1.35, 0, { alpha: 0.92 });
+  const q = d.qr && qrText(d.qr.url) ? d.qr : null; const qm = q ? qrMatrix(qrText(q.url)) : null;
+  const plate = qm && q ? plateSize(ctx, q) : null;
+  const top = MARGIN + (plate && q!.corner[0] === 't' ? plate.h + 40 : 0); const bottom = H - MARGIN - (plate && q!.corner[0] === 'b' ? plate.h + 40 : 0);
   const height = blocks.reduce((n, b, i) => n + b.lines.length * b.size * b.lh + (i < blocks.length - 1 ? b.gap : 0), 0);
-  let y = d.valign === 'top' ? MARGIN : d.valign === 'bottom' ? H - MARGIN - height : (H - height) / 2;
+  let y = d.valign === 'top' ? top : d.valign === 'bottom' ? bottom - height : (top + bottom - height) / 2;
   const x = d.align === 'left' ? MARGIN : d.align === 'right' ? W - MARGIN : W / 2;
   ctx.textAlign = d.align; ctx.textBaseline = 'top'; ctx.fillStyle = d.color;
   for (const b of blocks) {
@@ -57,6 +71,21 @@ export function drawSlide(ctx: CanvasRenderingContext2D, d: Design) {
     y += b.gap; ctx.globalAlpha = 1;
   }
   (ctx as any).letterSpacing = '0px';
+  if (qm && q && plate) drawQr(ctx, q, qm, plate);
+}
+
+/** The white card behind the code, with room for the caption under it. */
+function plateSize(ctx: CanvasRenderingContext2D, q: Qr) {
+  const code = QR_PX[q.size]; const pad = Math.round(code * 0.08); const cap = q.label.trim() ? Math.round(code * 0.2) : 0;
+  return { code, pad, cap, w: code + pad * 2, h: code + pad * 2 + cap };
+}
+function drawQr(ctx: CanvasRenderingContext2D, q: Qr, m: { size: number; get: (x: number, y: number) => boolean }, p: { code: number; pad: number; cap: number; w: number; h: number }) {
+  const x = q.corner[1] === 'l' ? MARGIN : W - MARGIN - p.w; const y = q.corner[0] === 't' ? MARGIN : H - MARGIN - p.h;
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); (ctx as any).roundRect(x, y, p.w, p.h, 24); ctx.fill();
+  const cell = p.code / (m.size + 0);
+  ctx.fillStyle = '#000000';
+  for (let r = 0; r < m.size; r++) for (let c = 0; c < m.size; c++) if (m.get(c, r)) ctx.fillRect(Math.round(x + p.pad + c * cell), Math.round(y + p.pad + r * cell), Math.ceil(cell), Math.ceil(cell));
+  if (p.cap) { ctx.fillStyle = '#111111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${Math.round(p.code * 0.1)}px system-ui, sans-serif`; ctx.fillText(q.label.trim().slice(0, 40), x + p.w / 2, y + p.pad + p.code + p.cap / 2 + p.pad * 0.2, p.w - p.pad); }
 }
 
 export function SlideDesignerPage() {
@@ -84,6 +113,8 @@ function Designer({ initial, fromAsset }: { initial: Design; fromAsset?: any }) 
   const save = async () => {
     setErr('');
     if (!d.headline.trim()) { setErr('Add a headline first.'); return; }
+    if (d.qr && !qrText(d.qr.url)) { setErr('Add the link for the QR code, or turn it off.'); return; }
+    if (d.qr && !qrMatrix(qrText(d.qr.url))) { setErr('The QR code link is too long. Use a shorter link.'); return; }
     setBusy(true);
     try {
       const blob: Blob = await new Promise((res, rej) => canvas.current!.toBlob((b) => (b ? res(b) : rej(new Error('Could not render the slide.'))), 'image/png'));
@@ -123,6 +154,17 @@ function Designer({ initial, fromAsset }: { initial: Design; fromAsset?: any }) 
               <TextField label="Small heading (optional)" placeholder="e.g. This Sunday" value={d.kicker} onChange={(e) => set({ kicker: e.target.value })} />
               <TextField label="Headline" multiline rows={2} value={d.headline} onChange={(e) => set({ headline: e.target.value })} />
               <TextField label="Details (optional)" multiline rows={3} value={d.body} onChange={(e) => set({ body: e.target.value })} />
+            </div>
+          </Card>
+          <Card title="QR code">
+            <div className="flex flex-col gap-4">
+              <Switch label="Add a QR code" description="Phones can scan it from across the room, for a sign-up or giving link." checked={!!d.qr} onChange={(v) => set({ qr: v ? { ...DEFAULT_QR } : null })} />
+              {d.qr && <>
+                <TextField label="Link" placeholder="e.g. church.org/picnic" value={d.qr.url} onChange={(e) => set({ qr: { ...d.qr!, url: e.target.value } })} hint={d.qr.url.trim() && !qrMatrix(qrText(d.qr.url)) ? 'That is too long for a QR code. Use a shorter link.' : 'Opens when someone scans it.'} />
+                <TextField label="Caption under the code (optional)" maxLength={40} value={d.qr.label} onChange={(e) => set({ qr: { ...d.qr!, label: e.target.value } })} />
+                <SegmentedControl label="Corner" options={[{ value: 'tl', label: 'Top left' }, { value: 'tr', label: 'Top right' }, { value: 'bl', label: 'Bottom left' }, { value: 'br', label: 'Bottom right' }]} value={d.qr.corner} onChange={(v) => set({ qr: { ...d.qr!, corner: v as Qr['corner'] } })} />
+                <SegmentedControl label="Size" options={[{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Medium' }, { value: 'large', label: 'Large' }]} value={d.qr.size} onChange={(v) => set({ qr: { ...d.qr!, size: v as Qr['size'] } })} />
+              </>}
             </div>
           </Card>
           <Card title="Look">

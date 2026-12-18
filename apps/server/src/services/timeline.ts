@@ -81,6 +81,27 @@ export class Timelines {
       playlists: playlists.map((p) => ({ id: String(p._id), name: p.name, items: p.items, order: p.order })),
       slides, streams: streamAssets.filter((a) => a.source.url).map((a) => ({ id: String(a._id), url: a.source.url! })),
     });
+    // An urgent message takes over this screen from the moment it was sent until it expires or is cleared.
+    const alert = await c.alerts.findOne({ orgId, clearedAt: null, startedAt: { $lte: now }, expiresAt: { $gt: now } } as any);
+    if (alert?.assetId && (!alert.screenIds || alert.screenIds.includes(String(screen._id)))) {
+      const rs = await c.renditions.find({ assetId: new ObjectId(alert.assetId), kind: 'playback', status: 'ready' }).toArray();
+      const main = rs.find((r) => r.variant !== 'hd') ?? rs[0]; const hd = rs.find((r) => r.variant === 'hd');
+      if (main) {
+        used.set(main.sha256, main); if (hd) { hdMap[main.sha256] = hd.sha256; used.set(hd.sha256, hd); }
+        const from = Math.max(+alert.startedAt, Date.parse(timeline.from)); const to = Math.min(+alert.expiresAt, Date.parse(timeline.to));
+        const seg: any = { from: new Date(from).toISOString(), to: new Date(to).toISOString(), level: 'screenOneTime', blockName: 'Urgent message', playlistId: `alert-${alert._id}`, playlistName: 'Urgent message', streamTakeover: null, loopSec: 10,
+          sequence: [{ slideId: `alert-${alert._id}`, title: alert.title, kind: 'image', rendition: `sha256:${main.sha256}`, durationSec: 10, fit: 'cover' }] };
+        const out: any[] = [];
+        for (const sg of timeline.segments) {
+          const a = Date.parse(sg.from); const b = Date.parse(sg.to);
+          if (b <= from || a >= to) { out.push(sg); continue; }
+          if (a < from) out.push({ ...sg, to: seg.from });
+          if (b > to) out.push({ ...sg, from: seg.to });
+        }
+        out.push(seg); out.sort((x, y) => Date.parse(x.from) - Date.parse(y.from));
+        timeline.segments = out;
+      }
+    }
     // Only ship files the timeline references.
     const referenced = new Set<string>();
     for (const seg of timeline.segments) for (const e of seg.sequence) if (e.rendition) referenced.add(e.rendition.replace('sha256:', ''));

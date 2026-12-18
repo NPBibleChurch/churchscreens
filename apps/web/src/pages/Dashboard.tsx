@@ -5,6 +5,7 @@ import { useOrgQuery, useSession } from '../lib/session';
 import { oapi, errMsg } from '../lib/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { Empty, ErrorNote, PageHeader, Spinner, useToast } from '../ui';
+import { UrgentBanner } from '../components/Urgent';
 import { DateTime } from 'luxon';
 
 /** Makes a whole stat card a link, with a focus ring and hover lift. */
@@ -37,6 +38,7 @@ export function DashboardPage() {
     <>
       <PageHeader title="Dashboard" sub={today}
         actions={can('editor') && <><Button icon="upload" onClick={() => nav('/media?upload=1')}>Upload media</Button><Button variant="primary" icon="plus" onClick={() => nav('/slides/new')}>New slide</Button></>} />
+      <UrgentBanner />
       <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
         <StatLink to="/screens" label="Screens online"><StatCard label="Screens online" value={`${st.screensOnline.online} of ${st.screensOnline.total}`} note={st.screensOnline.note} tone={st.screensOnline.online < st.screensOnline.total ? 'offline' : undefined} /></StatLink>
         <StatLink to="/slides?status=pending" label="Slides waiting for approval"><StatCard label="Waiting for approval" value={String(st.pending.count)} note={st.pending.note} tone={st.pending.count ? 'pending' : undefined} /></StatLink>

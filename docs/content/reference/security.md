@@ -62,3 +62,9 @@ Nothing, unless you set it up:
 ## Reporting a problem
 
 If you find a vulnerability, please **do not post the details publicly**. Open an [issue](https://github.com/NPBibleChurch/churchscreens/issues) that says only that you have a security report, and a maintainer will arrange a private way to receive it.
+
+## Public submission link, webhooks and import
+
+* The [submission link](/using/submissions) is the only public write path. It accepts images only, re-checks every file by content, is rate limited, holds everything as pending, and uses a long random token that can be replaced at any time.
+* [Webhook](/using/webhooks) addresses are encrypted at rest and never returned by the API. Outgoing calls refuse private network addresses, do not follow redirects, and time out after eight seconds. Generic JSON calls are signed with HMAC-SHA256.
+* [Import](/using/backup) never uses file names from a zip as paths. Every file is re-validated and re-processed like an upload, and the manifest is schema-checked with size limits.

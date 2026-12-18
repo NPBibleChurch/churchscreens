@@ -12,6 +12,7 @@ import { DashboardPage } from './pages/Dashboard';
 import { SlidesPage } from './pages/Slides';
 import { SlideEditorPage } from './pages/SlideEditor';
 import { CalendarBoardPage } from './pages/CalendarBoard';
+import { SubmitPage } from './pages/Submit';
 import { SlideDesignerPage } from './pages/SlideDesigner';
 import { MediaPage } from './pages/Media';
 import { PlaylistsPage } from './pages/Playlists';
@@ -59,6 +60,8 @@ function NoChurch() {
 function Gate() {
   const q = useMe();
   const loc = useLocation();
+  // The public submission page works for anyone, signed in or not.
+  if (loc.pathname.startsWith('/submit/')) return <Routes><Route path="/submit/:token" element={<SubmitPage />} /></Routes>;
   if (q.isLoading) return <div className="p-10"><Spinner /></div>;
   if (q.isError || !q.data) return <div className="p-10 body">Can’t reach the server. <button className="underline" onClick={() => q.refetch()}>Try again</button></div>;
   const me = q.data;

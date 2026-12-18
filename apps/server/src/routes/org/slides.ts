@@ -10,6 +10,7 @@ import { audit } from '../../audit.js';
 import type { EmailContent } from '../../emailTemplate.js';
 import { IdParam, changed, getOwned, toOid, blobUrl } from './util.js';
 import { assetsJson } from './assets.js';
+import { emitHook } from '../../services/webhooks.js';
 
 const FIELDS: (keyof SlideFields)[] = ['assetId', 'title', 'kicker', 'durationSec', 'fit', 'window', 'tags'];
 const normWindow = (w: any) => {
@@ -72,7 +73,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
       status: s.status, statuses: statusesOf(s), asset: a ? { id: a.id, type: a.type, name: a.name, status: a.status, posterUrl: a.posterUrl, previewUrl: a.previewUrl, meta: a.meta, design: a.design } : null,
       playlists: extras.plNames(s), paused: !!s.pausedAt, mine: s.createdBy === oa.actor.userId, inWindowNow: s.status === 'published' && !s.pausedAt ? isInWindow(s.window as any, Date.now(), tz) : false,
       hasPendingRevision: !!s.pendingRevision, pendingSubmitted: !!s.pendingRevision?.submittedAt,
-      submittedBy: extras.users?.get(s.submittedBy ?? '') ?? null, submittedAt: (s as any).submittedAt ? new Date((s as any).submittedAt).toISOString() : null, reviewNote: s.reviewNote ?? null, createdBy: extras.users?.get(s.createdBy) ?? null, updatedAt: s.updatedAt.toISOString(), publishedAt: s.publishedAt?.toISOString() ?? null,
+      submittedBy: extras.users?.get(s.submittedBy ?? '') ?? s.submitter?.name ?? null, submitter: s.submitter ?? null, submittedAt: (s as any).submittedAt ? new Date((s as any).submittedAt).toISOString() : null, reviewNote: s.reviewNote ?? null, createdBy: extras.users?.get(s.createdBy) ?? null, updatedAt: s.updatedAt.toISOString(), publishedAt: s.publishedAt?.toISOString() ?? null,
     };
   };
   const usersMap = async (ids: (string | null | undefined)[]) => {
@@ -140,6 +141,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     await ctx.d.c.slides.insertOne(doc);
     await audit(ctx, oa.org._id, oa.actor, status === 'published' ? 'slide.publish' : status === 'pending' ? 'slide.submit' : 'slide.create', { type: 'slide', id: String(doc._id), name: doc.title });
     if (status === 'pending') void notifyAdmins(oa, doc, 'New slide');
+    if (status === 'published') emitHook(ctx, oa.org, 'slide.published', { title: doc.title, by: oa.actor.name, path: `/slides/${doc._id}` });
     changed(ctx, oa, 'slide');
     reply.code(201);
     return { id: String(doc._id), status };
@@ -172,6 +174,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     const ms = await ctx.d.c.memberships.find({ orgId: oa.org._id, role: { $in: ['owner', 'admin'] } }).toArray();
     const us = await ctx.d.c.users.find({ _id: { $in: ms.map((m) => m.userId) } }).toArray();
     const title = s.pendingRevision?.title ?? s.title;
+    emitHook(ctx, oa.org, 'slide.submitted', { title, by: oa.actor.name, path: `/slides/${s._id}` });
     await ctx.mail.send(us.map((u) => u.email), `${oa.actor.name} submitted “${title}” for approval`, { preheader: `${what}: “${title}” is waiting for your approval.`, heading: 'A slide needs your approval', paragraphs: [`{b}${oa.actor.name}{/b} submitted a slide for review.`], details: [{ label: 'Slide', value: title }, { label: 'Type', value: what }, { label: 'Submitted by', value: oa.actor.name }], button: { label: 'Review the slide', url: `${ctx.cfg.PUBLIC_URL}/slides/${s._id}` } });
   }
 
@@ -198,8 +201,9 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
       await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: set, $unset: { pendingRevision: '' } });
     } else await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'published', publishedAt: now, reviewedBy: oa.actor.userId, reviewedAt: now, updatedAt: now, reviewNote: null } });
   };
-  const tellSubmitter = async (oa: OrgAuth, id: string | null | undefined, subject: string, body: EmailContent) => {
-    if (!id) return; const u = await ctx.d.c.users.findOne({ _id: toOid(id) }); if (u && String(u._id) !== oa.actor.userId) await ctx.mail.send(u.email, subject, body);
+  const tellSubmitter = async (oa: OrgAuth, id: string | null | undefined, subject: string, body: EmailContent, outsider?: string | null) => {
+    // Someone who sent the slide in through the public link has no account, only an email address.
+    if (!id) { if (outsider) await ctx.mail.send(outsider, subject, { ...body, button: undefined }); return; } const u = await ctx.d.c.users.findOne({ _id: toOid(id) }); if (u && String(u._id) !== oa.actor.userId) await ctx.mail.send(u.email, subject, body);
   };
 
   r.post('/slides/:id/approve', { preHandler: admin, schema: { params: IdParam } }, async (req) => {
@@ -208,7 +212,8 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     const by = s.pendingRevision?.submittedBy ?? s.submittedBy;
     await applyApproval(oa, s);
     await audit(ctx, oa.org._id, oa.actor, 'slide.approve', { type: 'slide', id: String(s._id), name: s.title });
-    await tellSubmitter(oa, by, `“${s.pendingRevision?.title ?? s.title}” was approved`, { preheader: 'It is live.', heading: 'Your slide was approved', paragraphs: [`{b}${oa.actor.name}{/b} approved your ${s.pendingRevision ? 'changes to' : 'slide'} {b}“${s.pendingRevision?.title ?? s.title}”{/b}. It is live.`], button: { label: 'View the slide', url: `${ctx.cfg.PUBLIC_URL}/slides/${s._id}` } });
+    emitHook(ctx, oa.org, 'slide.approved', { title: s.pendingRevision?.title ?? s.title, by: oa.actor.name, path: `/slides/${s._id}` });
+    await tellSubmitter(oa, by, `“${s.pendingRevision?.title ?? s.title}” was approved`, { preheader: 'It is live.', heading: 'Your slide was approved', paragraphs: [`{b}${oa.actor.name}{/b} approved your ${s.pendingRevision ? 'changes to' : 'slide'} {b}“${s.pendingRevision?.title ?? s.title}”{/b}. It is live.`], button: { label: 'View the slide', url: `${ctx.cfg.PUBLIC_URL}/slides/${s._id}` } }, s.submitter?.email);
     changed(ctx, oa, 'slide');
     return { ok: true };
   });
@@ -219,7 +224,8 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     if (s.status === 'pending') await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'draft', reviewNote: req.body.note, reviewedBy: oa.actor.userId, reviewedAt: now, updatedAt: now } });
     else await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { reviewNote: req.body.note, reviewedBy: oa.actor.userId, reviewedAt: now, updatedAt: now }, $unset: { pendingRevision: '' } });
     await audit(ctx, oa.org._id, oa.actor, 'slide.reject', { type: 'slide', id: String(s._id), name: s.title }, { note: req.body.note });
-    await tellSubmitter(oa, by, `“${s.title}” needs changes`, { preheader: `${oa.actor.name} sent back “${s.title}”.`, heading: 'Changes requested', paragraphs: [`{b}${oa.actor.name}{/b} sent back {b}“${s.title}”{/b} with a note:`], quote: { label: `Note from ${oa.actor.name}`, text: req.body.note }, button: { label: 'Open the slide', url: `${ctx.cfg.PUBLIC_URL}/slides/${s._id}` } });
+    emitHook(ctx, oa.org, 'slide.rejected', { title: s.title, by: oa.actor.name, note: req.body.note, path: `/slides/${s._id}` });
+    await tellSubmitter(oa, by, `“${s.title}” needs changes`, { preheader: `${oa.actor.name} sent back “${s.title}”.`, heading: 'Changes requested', paragraphs: [`{b}${oa.actor.name}{/b} sent back {b}“${s.title}”{/b} with a note:`], quote: { label: `Note from ${oa.actor.name}`, text: req.body.note }, button: { label: 'Open the slide', url: `${ctx.cfg.PUBLIC_URL}/slides/${s._id}` } }, s.submitter?.email);
     changed(ctx, oa, 'slide');
     return { ok: true };
   });
@@ -228,6 +234,7 @@ export async function slideRoutes(app: FastifyInstance, ctx: Ctx) {
     if (s.status === 'published') { if (s.pendingRevision) { await applyApproval(oa, s); } else throw new HttpError(409, 'This slide is already published.', 'nothing'); }
     else { await checkAsset(oa, s.assetId); await ctx.d.c.slides.updateOne({ _id: s._id }, { $set: { status: 'published', publishedAt: new Date(), reviewedBy: oa.actor.userId, reviewedAt: new Date(), updatedAt: new Date() }, $unset: { archivedAt: '' } }); }
     await audit(ctx, oa.org._id, oa.actor, 'slide.publish', { type: 'slide', id: String(s._id), name: s.title });
+    emitHook(ctx, oa.org, 'slide.published', { title: s.title, by: oa.actor.name, path: `/slides/${s._id}` });
     changed(ctx, oa, 'slide');
     return { ok: true };
   });

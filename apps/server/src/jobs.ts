@@ -10,6 +10,8 @@ import { processAsset, recoverStuckAssets } from './services/media.js';
 import { audit } from './audit.js';
 import { runDigests } from './services/digest.js';
 import { refreshDueBoards } from './services/board.js';
+import { deliver, emitHook, type HookData } from './services/webhooks.js';
+import { expireAlerts } from './services/alerts.js';
 
 export class Jobs {
   agenda: Agenda;
@@ -29,6 +31,11 @@ export class Jobs {
     await this.agenda.cancel({ name: 'capture-url', data: { assetId } });
     await this.agenda.schedule(new Date(Date.now() + everySec * 1000), 'capture-url', { assetId });
   }
+  /** Queues one webhook message. A failed send is tried again after 30 seconds and 5 minutes, then dropped. */
+  async enqueueWebhook(hookId: string, type: string, data: HookData, attempt = 1, test = false) {
+    await this.agenda.ready;
+    await this.agenda.now('webhook-deliver', { hookId, type, data, attempt, test });
+  }
   async cancelFor(assetId: string) { await this.agenda.ready; await this.agenda.cancel({ data: { assetId } }); }
 
   /** Define handlers and start polling. Only called in the worker role (or web with RUN_WORKER=true). */
@@ -36,6 +43,12 @@ export class Jobs {
     const ctx = this.ctx;
     this.agenda.define('process-asset', async (job) => { await processAsset(ctx, (job.attrs.data as any).assetId); }, { concurrency: this.cfg.WORKER_CONCURRENCY, lockLifetime: 60 * 60 * 1000 });
     this.agenda.define('calendar-boards', async () => { await refreshDueBoards(ctx); });
+    this.agenda.define('webhook-deliver', async (job) => {
+      const { hookId, type, data, attempt, test } = job.attrs.data as any;
+      const r = await deliver(ctx, hookId, type, data, { test });
+      if (!r.ok && !test && attempt < 3) await this.agenda.schedule(new Date(Date.now() + (attempt === 1 ? 30_000 : 300_000)), 'webhook-deliver', { hookId, type, data, attempt: attempt + 1, test });
+    }, { concurrency: 4 });
+    this.agenda.define('check-alerts', async () => { await expireAlerts(ctx); });
     this.agenda.define('weekly-digest', async () => { await runDigests(ctx); });
     this.agenda.define('recover-assets', async () => { await recoverStuckAssets(ctx); });
     this.agenda.define('capture-url', async (job) => {
@@ -58,6 +71,7 @@ export class Jobs {
     await this.agenda.every('1 minute', 'check-streams');
     await this.agenda.every('1 minute', 'check-screens');
     await this.agenda.every('1 minute', 'recover-assets');
+    await this.agenda.every('1 minute', 'check-alerts');
     await this.agenda.every('15 minutes', 'weekly-digest');
     await this.agenda.every('5 minutes', 'calendar-boards');
     await this.agenda.every('0 3 * * *', 'nightly', undefined, { timezone: 'UTC' });
@@ -96,6 +110,7 @@ export async function checkScreens(ctx: Ctx) {
     if (s.status !== next) {
       await ctx.d.c.screens.updateOne({ _id: s._id }, { $set: { status: next, ...(online ? { outageAlertedAt: null } : {}) } });
       await ctx.events.publish({ type: 'screen.status', orgId: String(s.orgId), screenId: String(s._id), status: next });
+      if (online && s.outageAlertedAt) { const org = await ctx.d.c.orgs.findOne({ _id: s.orgId }); if (org) emitHook(ctx, org, 'screen.online', { screen: s.name, path: '/screens' }); }
     }
     if (!online && s.lastSeen && now - s.lastSeen.getTime() > 2 * 60_000 && !s.outageAlertedAt) {
       const compiled = await ctx.d.c.compiled.findOne({ screenId: String(s._id) });
@@ -107,6 +122,7 @@ export async function checkScreens(ctx: Ctx) {
         const mins = Math.round((now - s.lastSeen.getTime()) / 60000);
         await ctx.mail.send(users.map((u) => u.email), `${s.name} is offline`, { preheader: `${s.name} hasn't checked in for ${mins} minutes.`, heading: `${s.name} is offline`, paragraphs: [`{b}${s.name}{/b} hasn't checked in for ${mins} minutes, and it is in the middle of a scheduled block.`, 'Check that the player is running and the device is on the network.'], details: [{ label: 'Screen', value: s.name }, { label: 'Playing', value: seg.playlistName ?? 'Playlist' }, { label: 'Last seen', value: `${mins} minutes ago` }], button: { label: 'Open the dashboard', url: `${ctx.cfg.PUBLIC_URL}/` } });
         await audit(ctx, s.orgId, { kind: 'system' }, 'screen.offline', { type: 'screen', id: String(s._id), name: s.name });
+        const org = await ctx.d.c.orgs.findOne({ _id: s.orgId }); if (org) emitHook(ctx, org, 'screen.offline', { screen: s.name, detail: `No check-in for ${mins} minutes.`, path: '/screens' });
       }
     }
   }

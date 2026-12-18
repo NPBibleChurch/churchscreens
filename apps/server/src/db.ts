@@ -13,7 +13,9 @@ export interface OrgSettings { defaultSlideDurationSec: number; archiveAfterDays
   /** Weekly email to owners and admins. `day` is 0 (Sunday) to 6, `hour` is 0 to 23 in the church's time zone. */
   digest?: { enabled: boolean; day: number; hour: number; lastSentAt?: Date | null };
   /** Planning Center Calendar. `credEnc` is an encrypted JSON blob (a personal token or OAuth tokens) that is never sent to the browser. */
-  pco?: { kind: 'token' | 'oauth'; credEnc: string; hint: string; account?: string | null; connectedAt: Date; options?: Partial<PcoOptions> } | null }
+  pco?: { kind: 'token' | 'oauth'; credEnc: string; hint: string; account?: string | null; connectedAt: Date; options?: Partial<PcoOptions> } | null;
+  /** A public link people without an account can use to send in a slide. Submissions wait for approval like any other slide. */
+  submissions?: { enabled: boolean; token: string; instructions?: string | null; requireEmail?: boolean } | null }
 export interface LocationDoc { _id: Id; orgId: Id; name: string; timezone?: string | null; createdAt: Date }
 export interface UserDoc { _id: Id; email: string; name: string; passwordHash: string | null; mfa: { enabled: boolean; secret?: string | null; pendingSecret?: string | null }; preferences: { theme: 'system' | 'light' | 'dark' }; createdAt: Date; lastLoginAt?: Date }
 export interface MembershipDoc { _id: Id; userId: Id; orgId: Id; role: 'owner' | 'admin' | 'editor' | 'viewer'; locationIds?: string[]; createdAt: Date }
@@ -46,6 +48,8 @@ export interface SlideDoc extends SlideFields {
   createdBy: string; createdAt: Date; updatedAt: Date; publishedAt?: Date | null; archivedAt?: Date | null;
   /** Set while a published slide is paused: it stays approved and in its playlists but does not play. */
   pausedAt?: Date | null; pausedBy?: string | null;
+  /** Set when the slide came in through the public submission link. */
+  submitter?: { name: string; email?: string | null; notes?: string | null } | null;
 }
 export interface PlaylistDoc { _id: Id; orgId: Id; name: string; items: ({ kind: 'slide'; slideId: string } | { kind: 'tag'; tag: string })[]; order: 'manual' | 'shuffle'; createdAt: Date; updatedAt: Date }
 export interface ScreenGroupDoc { _id: Id; orgId: Id; name: string; locationId?: string | null; createdAt: Date }
@@ -68,12 +72,19 @@ export interface BoardDoc { _id: Id; orgId: Id; slideId: string; config: Record<
   /** A freshly rendered asset that is still processing. It replaces the slide's picture once it is ready. */
   pendingAssetId?: string | null; pendingHash?: string | null; pendingSince?: Date | null; pausedByBoard?: boolean }
 
+/** An outgoing webhook. The URL is stored encrypted: for Slack it is a secret. */
+export interface WebhookDoc { _id: Id; orgId: Id; name: string; format: 'slack' | 'json'; urlEnc: string; urlHint: string; secretEnc?: string | null; events: string[]; enabled: boolean;
+  lastDelivery?: { at: Date; ok: boolean; status?: number | null; error?: string | null } | null; createdBy: string; createdAt: Date }
+/** An urgent message that takes over screens until it expires or is cleared. */
+export interface AlertDoc { _id: Id; orgId: Id; title: string; detail: string; tone: 'urgent' | 'notice' | 'info'; screenIds: string[] | null; assetId: string | null;
+  startedAt: Date; expiresAt: Date; clearedAt?: Date | null; createdBy: string; createdByName: string }
+
 export interface Collections {
   orgs: Collection<OrgDoc>; locations: Collection<LocationDoc>; users: Collection<UserDoc>; memberships: Collection<MembershipDoc>; invitations: Collection<InvitationDoc>;
   apiTokens: Collection<ApiTokenDoc>; loginTokens: Collection<LoginTokenDoc>; assets: Collection<AssetDoc>; renditions: Collection<RenditionDoc>; slides: Collection<SlideDoc>;
   playlists: Collection<PlaylistDoc>; screenGroups: Collection<ScreenGroupDoc>; screens: Collection<ScreenDoc>; schedules: Collection<ScheduleDoc>; devices: Collection<DeviceDoc>;
   pairingCodes: Collection<PairingCodeDoc>; auditLog: Collection<AuditDoc>; compiled: Collection<CompiledDoc>; commands: Collection<CommandDoc>; deviceLogs: Collection<DeviceLogDoc>;
-  events: Collection<Document>; boards: Collection<BoardDoc>;
+  events: Collection<Document>; boards: Collection<BoardDoc>; webhooks: Collection<WebhookDoc>; alerts: Collection<AlertDoc>;
 }
 
 export interface Database { client: MongoClient; db: Db; c: Collections }
@@ -86,7 +97,7 @@ export async function connectDb(cfg: Config): Promise<Database> {
   const c: Collections = {
     orgs: col('orgs'), locations: col('locations'), users: col('users'), memberships: col('memberships'), invitations: col('invitations'), apiTokens: col('apiTokens'), loginTokens: col('loginTokens'),
     assets: col('assets'), renditions: col('renditions'), slides: col('slides'), playlists: col('playlists'), screenGroups: col('screenGroups'), screens: col('screens'), schedules: col('schedules'),
-    devices: col('devices'), pairingCodes: col('pairingCodes'), auditLog: col('auditLog'), compiled: col('compiled'), commands: col('commands'), deviceLogs: col('deviceLogs'), events: col('events'), boards: col('boards'),
+    devices: col('devices'), pairingCodes: col('pairingCodes'), auditLog: col('auditLog'), compiled: col('compiled'), commands: col('commands'), deviceLogs: col('deviceLogs'), events: col('events'), boards: col('boards'), webhooks: col('webhooks'), alerts: col('alerts'),
   };
   await ensureIndexes(db, c);
   return { client, db, c };
@@ -109,6 +120,9 @@ async function ensureIndexes(db: Db, c: Collections) {
     c.slides.createIndex({ orgId: 1, status: 1 }),
     c.boards.createIndex({ slideId: 1 }, { unique: true }),
     c.boards.createIndex({ orgId: 1 }),
+    c.webhooks.createIndex({ orgId: 1 }),
+    c.alerts.createIndex({ orgId: 1, expiresAt: -1 }),
+    c.orgs.createIndex({ 'settings.submissions.token': 1 }, { unique: true, partialFilterExpression: { 'settings.submissions.token': { $type: 'string' } } }),
     c.playlists.createIndex({ orgId: 1 }),
     c.screens.createIndex({ orgId: 1 }),
     c.screenGroups.createIndex({ orgId: 1 }),
@@ -140,7 +154,7 @@ export function ser<T = any>(doc: any): T {
     const out: any = {};
     for (const [k, v] of Object.entries(doc)) {
       if (k === '_id') out.id = ser(v);
-      else if (k === 'passwordHash' || k === 'tokenHash' || k === 'mfa') continue;
+      else if (k === 'passwordHash' || k === 'tokenHash' || k === 'mfa' || k === 'urlEnc' || k === 'secretEnc') continue;
       else out[k] = ser(v);
     }
     return out;

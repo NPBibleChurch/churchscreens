@@ -9,7 +9,7 @@ If your church uses Google Workspace, people can sign in with their work account
 
 ## Set it up
 
-Open **Settings**, then **Google sign-in**. Only owners and admins can.
+Open **Settings**, then **Sign-in**. Only owners and admins can.
 
 1. In **Google Cloud Console**, open **APIs & Services**, then **OAuth consent screen**, and choose **Internal**. That limits it to your Workspace.
 2. Open **Credentials**, create an **OAuth client ID** of type **Web application**, and paste the **redirect address** shown on the settings page into **Authorized redirect URIs**.

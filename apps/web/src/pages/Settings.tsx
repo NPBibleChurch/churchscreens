@@ -2,36 +2,110 @@ import * as React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import { Badge, Banner, Button, Card, SegmentedControl, Select, Switch, Tabs, TextField } from '../ds';
+import { Badge, Banner, Button, Card, SegmentedControl, Select, Switch, TextField } from '../ds';
 import { bytes, Dialog, Empty, ErrorNote, IconButton, PageHeader, Spinner, useConfirm, useToast } from '../ui';
 import { api, errMsg, oapi } from '../lib/api';
 import { PlanningCenterTab } from './PlanningCenter';
 import { BackupTab, GoogleTab, SubmissionsTab, WebhooksTab } from './Integrations';
 import { applyTheme, useOrgQuery, useSession, useTheme } from '../lib/session';
 
-const TABS = [['general', 'General'], ['locations', 'Locations'], ['members', 'Members'], ['google', 'Google sign-in'], ['tokens', 'API tokens'], ['storage', 'Storage'], ['planning-center', 'Planning Center'], ['submissions', 'Submission link'], ['webhooks', 'Webhooks'], ['backup', 'Backup'], ['audit', 'Audit log']] as const;
+type Item = { id: string; label: string; admin?: boolean };
+/** The settings menu: grouped so every section is one click away. */
+const GROUPS: { title: string; items: Item[] }[] = [
+  { title: 'Church', items: [{ id: 'general', label: 'General' }, { id: 'locations', label: 'Locations', admin: true }] },
+  { title: 'People and access', items: [{ id: 'members', label: 'Members', admin: true }, { id: 'google', label: 'Sign-in', admin: true }, { id: 'tokens', label: 'API tokens', admin: true }] },
+  { title: 'Connections', items: [{ id: 'planning-center', label: 'Planning Center', admin: true }, { id: 'webhooks', label: 'Webhooks and Slack', admin: true }, { id: 'submissions', label: 'Submission link', admin: true }] },
+  { title: 'Data', items: [{ id: 'storage', label: 'Storage' }, { id: 'backup', label: 'Backup', admin: true }, { id: 'audit', label: 'Audit log', admin: true }] },
+];
+
+function useNarrow() {
+  const mq = '(max-width: 767px)';
+  const [n, setN] = React.useState(() => window.matchMedia(mq).matches);
+  React.useEffect(() => { const m = window.matchMedia(mq); const h = () => setN(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h); }, []);
+  return n;
+}
+
+/** What is switched on, shown beside a menu entry so you do not have to open it to find out. */
+function useStatus(admin: boolean): Record<string, { text: string; on: boolean } | undefined> {
+  const org = useOrgQuery<any>(['org'], '/org', { enabled: admin });
+  const google = useOrgQuery<any>(['google'], '/google', { enabled: admin });
+  const hooks = useOrgQuery<any>(['webhooks'], '/webhooks', { enabled: admin });
+  const sub = useOrgQuery<any>(['submissions'], '/submissions', { enabled: admin });
+  const out: Record<string, { text: string; on: boolean } | undefined> = {};
+  if (google.data) out.google = google.data.enabled ? { text: google.data.required ? 'Required' : 'On', on: true } : undefined;
+  if (org.data) out['planning-center'] = org.data.settings?.pco?.connected ? { text: 'Connected', on: true } : undefined;
+  if (hooks.data) { const n = hooks.data.items.filter((h: any) => h.enabled).length; out.webhooks = n ? { text: String(n), on: true } : undefined; }
+  if (sub.data) out.submissions = { text: sub.data.enabled ? 'On' : 'Off', on: !!sub.data.enabled };
+  return out;
+}
 
 export function SettingsPage() {
   const loc = useLocation();
   const nav = useNavigate();
   const { can } = useSession();
-  const seg = loc.pathname.split('/')[2] || 'general';
-  const visible = TABS.filter(([id]) => (['general', 'storage'].includes(id) ? true : can('admin')));
+  const narrow = useNarrow();
+  const admin = can('admin');
+  const segRaw = loc.pathname.split('/')[2] || '';
+  const status = useStatus(admin);
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.admin || admin) })).filter((g) => g.items.length);
+  // On a wide screen /settings is General. On a phone it is the menu, and each section opens on its own.
+  const seg = segRaw || (narrow ? '' : 'general');
+  const go = (id: string) => nav(id === 'general' && !narrow ? '/settings' : `/settings/${id}`);
+  const current = groups.flatMap((g) => g.items).find((i) => i.id === seg);
+
+  const menu = (
+    <nav aria-label="Settings sections" className="flex flex-col">
+      {groups.map((g) => (
+        <div key={g.title} className="flex flex-col">
+          <div className="caption font-semibold uppercase text-faint" style={{ padding: '18px 12px 6px', letterSpacing: '.04em' }}>{g.title}</div>
+          {g.items.map((i) => {
+            const on = i.id === seg; const st = status[i.id];
+            return (
+              <button key={i.id} type="button" aria-current={on ? 'page' : undefined} onClick={() => go(i.id)}
+                className="body flex items-center justify-between gap-2 text-left" style={{ padding: '8px 12px', borderRadius: 8, margin: '1px 0', background: on ? 'var(--surface-raised)' : 'transparent', border: `1px solid ${on ? 'var(--line)' : 'transparent'}`, color: on ? 'var(--ink)' : 'var(--ink-muted)', fontWeight: on ? 600 : 400 }}>
+                <span>{i.label}</span>
+                {st && <Badge tone={st.on ? 'live' : 'neutral'}>{st.text}</Badge>}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
+  );
+
+  const body = (
+    <>
+      {seg === 'general' && <General />}
+      {seg === 'locations' && admin && <Locations />}
+      {seg === 'members' && admin && <Members />}
+      {seg === 'tokens' && admin && <Tokens />}
+      {seg === 'storage' && <Storage />}
+      {seg === 'planning-center' && admin && <PlanningCenterTab />}
+      {seg === 'google' && admin && <GoogleTab />}
+      {seg === 'submissions' && admin && <SubmissionsTab />}
+      {seg === 'webhooks' && admin && <WebhooksTab />}
+      {seg === 'backup' && admin && <BackupTab />}
+      {seg === 'audit' && admin && <Audit />}
+    </>
+  );
+
+  if (narrow) {
+    if (!current) return (<><PageHeader title="Settings" sub="Your church, its people and how its screens are run." />{menu}</>);
+    return (
+      <>
+        <button type="button" className="body flex items-center gap-1 self-start font-semibold text-pine-ink" onClick={() => nav('/settings')}>‹ Settings</button>
+        <PageHeader title={current.label} />
+        {body}
+      </>
+    );
+  }
   return (
     <>
       <PageHeader title="Settings" sub="Your church, its people and how its screens are run." />
-      <Tabs label="Settings section" items={visible.map(([id, label]) => ({ id, label }))} value={seg} onChange={(id) => nav(id === 'general' ? '/settings' : `/settings/${id}`)} />
-      {seg === 'general' && <General />}
-      {seg === 'locations' && can('admin') && <Locations />}
-      {seg === 'members' && can('admin') && <Members />}
-      {seg === 'tokens' && can('admin') && <Tokens />}
-      {seg === 'storage' && <Storage />}
-      {seg === 'planning-center' && can('admin') && <PlanningCenterTab />}
-      {seg === 'google' && can('admin') && <GoogleTab />}
-      {seg === 'submissions' && can('admin') && <SubmissionsTab />}
-      {seg === 'webhooks' && can('admin') && <WebhooksTab />}
-      {seg === 'backup' && can('admin') && <BackupTab />}
-      {seg === 'audit' && can('admin') && <Audit />}
+      <div className="grid items-start gap-8" style={{ gridTemplateColumns: '220px minmax(0, 1fr)' }}>
+        <div className="sticky top-4">{menu}</div>
+        <div className="flex min-w-0 flex-col gap-6">{body}</div>
+      </div>
     </>
   );
 }

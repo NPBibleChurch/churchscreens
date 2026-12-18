@@ -20,7 +20,7 @@ Messages say what happened and link to it. They never include passwords, keys or
 
 1. In Slack, open **Apps**, find **Incoming Webhooks** and add it to your workspace.
 2. Choose the channel, such as #screens, and copy the **Webhook URL**.
-3. In ChurchScreens, open **Settings**, then **Webhooks**, and choose **Add a webhook**.
+3. In ChurchScreens, open **Settings**, then **Webhooks and Slack**, and choose **Add a webhook**.
 4. Pick **Slack**, paste the address, and tick what you want to hear about.
 5. Choose **Send a test**. A sample message should appear in the channel.
 

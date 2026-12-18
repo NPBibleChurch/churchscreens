@@ -1,0 +1,14 @@
+{
+  "name": "churchscreens-docs",
+  "private": true,
+  "version": "0.0.0",
+  "description": "User documentation for ChurchScreens, built with docmd.",
+  "scripts": {
+    "dev": "docmd dev",
+    "build": "docmd build",
+    "validate": "docmd validate"
+  },
+  "devDependencies": {
+    "@docmd/core": "0.10.3"
+  }
+}

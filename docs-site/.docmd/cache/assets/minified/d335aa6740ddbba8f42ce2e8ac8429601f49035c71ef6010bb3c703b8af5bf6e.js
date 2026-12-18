@@ -1,0 +1,6 @@
+/*!
+ * docmd (v0.10.3)
+ * Copyright (c) 2025-present docmd.io
+ * License: MIT
+ */
+(function(){const o=window.__git_i18n||{};function u(t){const s=(window.__git_config||{}).dateFormat||"relative",i=new Date(t);if(s==="iso")return i.toISOString();if(s==="locale-aware")return i.toLocaleString(document.documentElement.lang||"en");const l=Date.now()-t,f=Math.floor(l/1e3),a=Math.floor(f/60),r=Math.floor(a/60),c=Math.floor(r/24);return c<1?r>=1?(o.hoursAgo||"{n}h ago").replace("{n}",r):a>=1?(o.minutesAgo||"{n}m ago").replace("{n}",a):o.justNow||"just now":c<7?(o.daysAgo||"{n}d ago").replace("{n}",c):i.toLocaleDateString(document.documentElement.lang||"en",{year:"numeric",month:"short",day:"numeric"})}function d(){document.querySelectorAll(".git-last-updated [data-timestamp], .git-commit-list [data-timestamp]").forEach(function(t){const e=parseInt(t.getAttribute("data-timestamp"),10);!e||isNaN(e)||(t.textContent=u(e))})}function m(){document.querySelectorAll(".git-last-updated").forEach(function(t){t.querySelector(".git-commit-tooltip")&&(t.classList.add("has-history"),t.setAttribute("tabindex","0"),t.setAttribute("role","button"),t.setAttribute("aria-label",o.viewCommitHistory||"View commit history"))})}function n(){d(),m()}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",n):n(),document.addEventListener("docmd:page-mounted",n)})();

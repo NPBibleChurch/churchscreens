@@ -11,3 +11,4 @@ shots
 .env.dev
 clients/mac/dist
 clients/mac/Resources/AppIcon.icns
+docs-site/site

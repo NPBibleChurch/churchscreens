@@ -1,0 +1,98 @@
+{
+  "title": "ChurchScreens Docs",
+  "url": "https://npbiblechurch.github.io/churchscreens/",
+  "src": "content",
+  "out": "site",
+  "engine": "js",
+  "logo": { "light": "/assets/images/logo.svg", "dark": "/assets/images/logo.svg", "alt": "ChurchScreens", "href": "/" },
+  "favicon": "/assets/favicon.svg",
+  "layout": {
+    "spa": true,
+    "header": { "enabled": true },
+    "sidebar": { "collapsible": true, "defaultCollapsed": false },
+    "optionsMenu": { "position": "sidebar-top", "components": { "search": true, "themeSwitch": true } },
+    "footer": { "style": "minimal", "content": "ChurchScreens is open source under the MIT license.", "branding": false },
+    "editLink": { "enabled": true, "baseUrl": "https://github.com/NPBibleChurch/churchscreens/edit/main/docs-site/content", "text": "Edit this page on GitHub" }
+  },
+  "theme": { "name": "default", "appearance": "system", "codeHighlight": true, "customCss": ["/assets/css/churchscreens.css"] },
+  "minify": true,
+  "autoTitleFromH1": true,
+  "copyCode": true,
+  "pageNavigation": true,
+  "plugins": {
+    "ai": { "assistant": false },
+    "git": { "commitHistory": false },
+    "seo": { "defaultDescription": "User documentation for ChurchScreens, open-source digital signage for churches." }
+  },
+  "navigation": [
+    { "title": "Welcome", "path": "/", "icon": "house" },
+    {
+      "title": "Getting started", "icon": "rocket", "collapsible": true,
+      "children": [
+        { "title": "Quick start", "path": "/getting-started/quick-start" },
+        { "title": "How it fits together", "path": "/getting-started/concepts" },
+        { "title": "Your first week", "path": "/getting-started/first-week" }
+      ]
+    },
+    {
+      "title": "Using ChurchScreens", "icon": "layout-dashboard", "collapsible": true,
+      "children": [
+        { "title": "Dashboard", "path": "/using/dashboard" },
+        { "title": "Slides", "path": "/using/slides" },
+        { "title": "Design a slide", "path": "/using/slide-designer" },
+        { "title": "Media library", "path": "/using/media" },
+        { "title": "Review and approval", "path": "/using/approvals" },
+        { "title": "Playlists", "path": "/using/playlists" },
+        { "title": "Schedule", "path": "/using/schedule" },
+        { "title": "Screens", "path": "/using/screens" },
+        { "title": "People and roles", "path": "/using/people" },
+        { "title": "Your account", "path": "/using/account" }
+      ]
+    },
+    {
+      "title": "Mac player", "icon": "monitor-play", "collapsible": true,
+      "children": [
+        { "title": "Install and pair", "path": "/mac-player/install" },
+        { "title": "Outputs: NDI and display", "path": "/mac-player/outputs" },
+        { "title": "Using it with ProPresenter", "path": "/mac-player/propresenter" },
+        { "title": "Updates", "path": "/mac-player/updates" },
+        { "title": "Troubleshooting", "path": "/mac-player/troubleshooting" }
+      ]
+    },
+    {
+      "title": "Self-hosting", "icon": "server", "collapsible": true,
+      "children": [
+        { "title": "Install with Docker", "path": "/self-hosting/docker" },
+        { "title": "Configuration", "path": "/self-hosting/configuration" },
+        { "title": "Storage (disk, S3, R2)", "path": "/self-hosting/storage" },
+        { "title": "Email", "path": "/self-hosting/email" },
+        { "title": "TLS and reverse proxy", "path": "/self-hosting/tls" },
+        { "title": "Backups and upgrades", "path": "/self-hosting/backups" },
+        { "title": "Deploy to Heroku", "path": "/self-hosting/heroku" },
+        { "title": "Multi-tenant mode", "path": "/self-hosting/multi-tenant" },
+        { "title": "Scaling", "path": "/self-hosting/scaling" }
+      ]
+    },
+    {
+      "title": "Reference", "icon": "book-open", "collapsible": true,
+      "children": [
+        { "title": "Roles and permissions", "path": "/reference/permissions" },
+        { "title": "How uploads are processed", "path": "/reference/media-processing" },
+        { "title": "How the schedule is decided", "path": "/reference/scheduling" },
+        { "title": "REST API", "path": "/reference/api" },
+        { "title": "Security", "path": "/reference/security" },
+        { "title": "Troubleshooting", "path": "/reference/troubleshooting" },
+        { "title": "FAQ", "path": "/reference/faq" }
+      ]
+    },
+    {
+      "title": "Contributing", "icon": "git-branch", "collapsible": true,
+      "children": [
+        { "title": "Run from source", "path": "/contributing/development" },
+        { "title": "Build the Mac player", "path": "/contributing/mac-build" },
+        { "title": "Write these docs", "path": "/contributing/docs" }
+      ]
+    },
+    { "title": "GitHub", "path": "https://github.com/NPBibleChurch/churchscreens", "icon": "github", "external": true }
+  ]
+}

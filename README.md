@@ -19,11 +19,12 @@ cp .env.example .env     # set PUBLIC_URL and SESSION_SECRET
 docker compose up -d --build
 ```
 
-Then open `PUBLIC_URL`, create the owner account, install the [Mac player](docs/mac-player.md), and pair it from **Screens → Pair a screen**.
+Then open `PUBLIC_URL`, create the owner account, install the [Mac player](https://npbiblechurch.github.io/churchscreens/mac-player/install/), and pair it from **Screens → Pair a screen**.
 
-* [Self-hosting](docs/self-hosting.md): TLS, storage, email, backups, scaling.
-* [Mac player](docs/mac-player.md): install, ProPresenter setup, build and sign, updates.
-* [Development](docs/development.md): running from source and the test commands.
+* **[Full documentation](https://npbiblechurch.github.io/churchscreens/)**: guides for everyone from volunteers to developers.
+* [Self-hosting](https://npbiblechurch.github.io/churchscreens/self-hosting/docker/): TLS, storage, email, backups, scaling.
+* [Mac player](https://npbiblechurch.github.io/churchscreens/mac-player/install/): install, ProPresenter setup, build and sign, updates.
+* [Development](https://npbiblechurch.github.io/churchscreens/contributing/development/): running from source and the test commands.
 
 ## What's here
 

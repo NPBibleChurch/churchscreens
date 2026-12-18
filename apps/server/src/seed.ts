@@ -52,7 +52,7 @@ async function main() {
   const editors: Client[] = [];
   for (const [name, email] of [['Sarah Mitchell', 'sarah@demo.churchscreens.test'], ['Jordan Park', 'jordan@demo.churchscreens.test']] as const) {
     const inv = await admin.post('/api/v1/members/invitations', { email, role: 'editor' });
-    const token = new URL(inv.link).searchParams.get('token');
+    const token = new URL(inv.link).pathname.split('/').pop(); // /invite/<token>
     const c = new Client(name);
     await c.post('/api/v1/auth/invite/accept', { token, name, password: PASSWORD });
     editors.push(c);

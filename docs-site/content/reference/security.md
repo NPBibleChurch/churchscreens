@@ -1,0 +1,62 @@
+---
+title: "Security and privacy"
+description: "How ChurchScreens protects your content, accounts and network."
+---
+
+# Security and privacy
+
+ChurchScreens is built to be safe to put on the internet. This page explains what it does, and what is up to you.
+
+## Accounts
+
+* **Passwords** are stored as Argon2id hashes, never in plain text.
+* **Sign-in links** are single-use and expire after 15 minutes. **Invitations** expire after 7 days.
+* **Two-step sign-in** (authenticator app) can be switched on per person under **Your account**. See [Your account](/using/account). Note that an emailed **sign-in link** does not ask for the second step, so the security of that email account matters too.
+* **Sign-in routes are rate-limited**, so passwords cannot be guessed by brute force.
+* **Sessions** are signed with `SESSION_SECRET` and held in secure cookies. Keep that secret private. Rotating it signs everyone out.
+* **Roles** limit what each person can do on the server, not just in the interface. See [Roles and permissions](/reference/permissions).
+
+## API tokens and screens
+
+* API tokens (`cspat_…`) are stored hashed; the server cannot show one again after creation. A token can never exceed its creator's role, and can be revoked at once.
+* Each screen has its own token (`csdev_…`). **Unpairing** a screen invalidates it immediately; a stolen Mac cannot keep downloading your content.
+
+## Your content
+
+* **Media is served through signed, expiring links**, so a link that leaks stops working. File names are checksums, which cannot be guessed.
+* **Uploads are inspected by their contents**, not their name or claimed type. SVG, which can contain scripts, is refused.
+* **Camera and location data is stripped** from the copies that screens use. Your original keeps it. Keep that in mind before making originals public.
+* **Churches are isolated.** On a [multi-tenant](/self-hosting/multi-tenant) server, every query is scoped to one church, and a person only sees the churches they belong to.
+
+## Web page snapshots and your network
+
+A web page slide makes the **server** fetch a web address. To stop someone using that to reach things inside your network, ChurchScreens refuses addresses that point at **private or internal networks** (your router, other servers, cloud metadata addresses) and re-checks the address on every redirect. Only `http` and `https` addresses are allowed.
+
+::: callout warning "If you really need an internal page"
+There is a setting, `ALLOW_PRIVATE_URLS`, that lifts the block. It is intended only for development and testing. **Do not turn it on for a server that is reachable from the internet.**
+:::
+
+## Securing your server
+
+| Do | Why |
+|---|---|
+| Serve it over **HTTPS** | Protects passwords and sessions. See [TLS](/self-hosting/tls). |
+| Use a **long random `SESSION_SECRET`** | The server refuses to start in production with the default. |
+| Keep the **bucket private** if you use S3 | ChurchScreens serves media through signed links itself. |
+| **Back up** the database and media | See [Backups](/self-hosting/backups). |
+| **Update** regularly | `git pull && docker compose up -d --build`. |
+| Give people the **lowest role** that works | Most volunteers need Editor, not Admin. |
+| **Revoke** tokens and remove members who leave | Take effect immediately. |
+| Only expose what you need | The MongoDB port must not be reachable from the internet. The Docker Compose file does not publish it. |
+
+## What leaves your server
+
+Nothing, unless you set it up:
+
+* **Email** goes to the SMTP provider you configure.
+* **Storage** goes to the S3 bucket you configure.
+* The server does not phone home, and there is no analytics. The web page snapshots use only the addresses you enter.
+
+## Reporting a problem
+
+If you find a vulnerability, please **do not post the details publicly**. Open an [issue](https://github.com/NPBibleChurch/churchscreens/issues) that says only that you have a security report, and a maintainer will arrange a private way to receive it.

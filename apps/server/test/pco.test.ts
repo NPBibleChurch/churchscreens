@@ -96,7 +96,7 @@ describe.skipIf(!reachable)('Planning Center API', () => {
   const json = { 'content-type': 'application/json' };
   const day = (n: number, h = 18) => DateTime.now().setZone(tz).plus({ days: n }).set({ hour: h, minute: 0, second: 0, millisecond: 0 }).toUTC().toISO()!;
   let inst: any[] = []; let canceled = false;
-  const mkInst = (id: string, eid: string, start: string, extra: any = {}) => ({ type: 'EventInstance', id, attributes: { starts_at: start, ends_at: new Date(Date.parse(start) + 5400_000).toISOString(), all_day_event: false, location: 'Fellowship Hall', church_center_url: 'https://x.churchcenter.com/' + id, compact_recurrence_description: null, ...extra }, relationships: { event: { data: { type: 'Event', id: eid } } } });
+  const mkInst = (id: string, eid: string, start: string, extra: any = {}) => ({ type: 'EventInstance', id, attributes: { starts_at: new Date(Date.parse(start) - 1800_000).toISOString(), ends_at: new Date(Date.parse(start) + 7200_000).toISOString(), published_starts_at: start, published_ends_at: new Date(Date.parse(start) + 5400_000).toISOString(), all_day_event: false, location: 'Fellowship Hall', church_center_url: 'https://x.churchcenter.com/' + id, compact_recurrence_description: null, ...extra }, relationships: { event: { data: { type: 'Event', id: eid } } } });
   let events: Record<string, any> = {};
   const setEvents = () => {
     events = {
@@ -173,6 +173,7 @@ describe.skipIf(!reachable)('Planning Center API', () => {
     const names = r.json().events.map((e: CalEvent) => e.name);
     expect(names).toEqual(['Youth Group', 'Choir Rehearsal', 'Sunday Worship', 'Sunday Worship']); // staff meeting (not published) and pending thing are hidden
     const y = r.json().events[0]; expect(y.summary).toBe('Games & a message'); expect(y.location).toBe('Fellowship Hall'); expect(y.imageUrl).toContain('/img/flyer.png');
+    expect(y.startsAt).toBe(day(2)); expect(y.endsAt).toBe(new Date(Date.parse(day(2)) + 5400_000).toISOString()); // the Church Center times, not the setup-inclusive ones
     expect(r.json().events[2].recurrence).toBe('Weekly on Sunday');
     expect(seen.some((s) => s.url.includes('offset=3'))).toBe(true); // used the second page
     expect(seen.find((s) => s.url.includes('/event_instances'))!.url).toMatch(/filter=future(,|%2C)not_canceled/);
@@ -264,6 +265,16 @@ describe.skipIf(!reachable)('Planning Center API', () => {
     expect((await ctx.d.c.assets.findOne({ _id: new ObjectId(await assetOf()) }))!.tags).not.toContain('calendar-board');
   });
 
+  it('can turn calendar slides off without disconnecting', async () => {
+    const opts = (await call('GET', '/api/v1/org')).json().settings.pco.options; expect(opts.boardEnabled).toBe(true);
+    await call('PUT', '/api/v1/pco/options', { ...opts, boardEnabled: false });
+    expect((await call('POST', '/api/v1/calendar-boards', { config: cfg })).statusCode).toBe(409);
+    expect((await call('POST', '/api/v1/calendar-boards/preview', { config: cfg })).statusCode).toBe(409);
+    expect((await call('GET', '/api/v1/calendar/events')).statusCode).toBe(200); // the picker still works
+    const r = await call('POST', '/api/v1/calendar-boards', { config: cfg }); expect(JSON.stringify(r.json())).toMatch(/turned off/);
+    await call('PUT', '/api/v1/pco/options', { ...opts, boardEnabled: true });
+    expect((await call('POST', '/api/v1/calendar-boards/preview', { config: cfg })).statusCode).toBe(200);
+  });
   it('disconnects', async () => {
     expect((await call('DELETE', '/api/v1/pco')).json()).toMatchObject({ connected: false });
     expect((await call('GET', '/api/v1/calendar/events')).statusCode).toBe(409);

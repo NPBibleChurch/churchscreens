@@ -39,6 +39,10 @@ Press **Check now** to refresh immediately. If Planning Center cannot be reached
 
 Choose **Show a message** to display your own line, or **Pause the slide until there are events**. A slide paused this way resumes by itself. A slide you paused yourself is left alone.
 
+## Turn the feature off
+
+An admin can turn calendar slides off under **Settings → Planning Center → Calendar settings**, without disconnecting Planning Center. The button disappears, and existing calendar slides keep their last picture until it is turned back on.
+
 ## Stop updating
 
 Press **Stop updating** to turn a calendar slide into an ordinary slide. It keeps its current picture and no longer follows the calendar.

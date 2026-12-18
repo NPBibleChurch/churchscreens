@@ -5,7 +5,7 @@ import { relativeTime } from '@churchscreens/shared';
 import { Banner, Button, Card, SegmentedControl, TextField } from '../ds';
 import { AssetPicker } from '../components/AssetPicker';
 import { CalendarPicker, eventLabel, type PickOpts } from '../components/CalendarPicker';
-import { Crumbs, ErrorNote, Ico, IconButton, PageHeader, Spinner, StatusBadges, Thumb, useConfirm, useToast } from '../ui';
+import { Crumbs, Dialog, ErrorNote, Ico, IconButton, PageHeader, Spinner, StatusBadges, Thumb, useConfirm, useToast } from '../ui';
 import { oapi, errMsg } from '../lib/api';
 import { useOrgQuery, useSession } from '../lib/session';
 import { DOW, fromLocalInput, toLocalInput } from '../lib/time';
@@ -171,6 +171,30 @@ function EditView({ slide }: { slide?: any }) {
       setSuggested(s.endsAt ? 'Filled in from the graphic, including an end date. Check them before you save.' : 'Filled in from the graphic. Check them before you save.');
     } catch (e) { toast(errMsg(e), 'offline'); } finally { setSuggesting(false); }
   };
+  // The Suggest details button shows what the model came up with, and applies the chosen parts and saves.
+  const [sugg, setSugg] = React.useState<any>(null); const [pickedKeys, setPickedKeys] = React.useState<string[]>([]);
+  const openSuggestions = async () => {
+    const assetId = f.assetId; setSuggesting(true); setSuggested('');
+    try {
+      let s: any = null;
+      for (let i = 0; i < 12 && !s; i++) { try { s = await oapi.post<any>(`/assets/${assetId}/suggest`, {}); } catch (e: any) { if (e?.code !== 'not_ready' && e?.status !== 409) throw e; await new Promise((r) => setTimeout(r, 2500)); } }
+      if (!s) throw new Error('The graphic is still processing. Try again in a moment.');
+      const rows = [
+        { key: 'title', label: 'Title', cur: f.title, next: s.title ?? '' },
+        { key: 'kicker', label: 'Subtitle', cur: f.kicker, next: s.subtitle ?? '' },
+        { key: 'tags', label: 'Tags', cur: f.tags.join(', '), next: (s.tags ?? []).join(', ') },
+        { key: 'endsAt', label: 'Stops running', cur: f.window.endsAt ? DateTime.fromISO(f.window.endsAt).setZone(tz).toFormat('ccc, LLL d, h:mm a') : '', next: s.endsAt ? DateTime.fromISO(s.endsAt).setZone(tz).toFormat('ccc, LLL d, h:mm a') : '' },
+      ].filter((r) => r.next && r.next !== r.cur);
+      if (!rows.length) { setSuggested('Nothing to change. The details already match what the graphic says.'); return; }
+      setSugg({ s, rows, assetId }); setPickedKeys(rows.map((r) => r.key));
+    } catch (e) { toast(errMsg(e), 'offline'); } finally { setSuggesting(false); }
+  };
+  const applySuggestions = () => {
+    const s = sugg.s; const k = new Set(pickedKeys); const next: Form = { ...f, window: { ...f.window } };
+    if (k.has('title')) next.title = s.title; if (k.has('kicker')) next.kicker = s.subtitle; if (k.has('tags')) next.tags = s.tags;
+    if (k.has('endsAt')) next.window = { ...next.window, endsAt: s.endsAt };
+    setSugg(null); setF(next); void save(undefined, next);
+  };
   // Planning Center: start from a calendar event. The calendar is authoritative for the title and dates; AI assist polishes the wording.
   const pco = orgQ.data?.settings?.pco;
   const [calOpen, setCalOpen] = React.useState(false);
@@ -205,21 +229,24 @@ function EditView({ slide }: { slide?: any }) {
   const archived = status === 'archived';
   const admin = can('admin');
 
-  const body = () => ({
-    assetId: f.assetId, title: f.title.trim(), kicker: f.kicker.trim() || null, fit: f.fit, durationSec: f.asset?.type === 'video' ? null : f.durationSec || null,
-    window: { startsAt: w.startsAt ?? null, endsAt: w.endsAt ?? null, daysOfWeek: w.daysOfWeek?.length ? w.daysOfWeek : null, timeOfDay: w.timeOfDay?.length ? w.timeOfDay : null },
-    tags: f.tags,
+  const body = (g: Form = f) => ({
+    assetId: g.assetId, title: g.title.trim(), kicker: g.kicker.trim() || null, fit: g.fit, durationSec: g.asset?.type === 'video' ? null : g.durationSec || null,
+    window: { startsAt: g.window.startsAt ?? null, endsAt: g.window.endsAt ?? null, daysOfWeek: g.window.daysOfWeek?.length ? g.window.daysOfWeek : null, timeOfDay: g.window.timeOfDay?.length ? g.window.timeOfDay : null },
+    tags: g.tags,
   });
   const done = async (msg: string, to?: string) => { toast(msg); await qc.invalidateQueries({ queryKey: ['o'] }); if (to) nav(to); };
   const run = async (fn: () => Promise<void>) => { setErr(''); setBusy(true); try { await fn(); } catch (e) { setErr(errMsg(e)); window.scrollTo({ top: 0, behavior: 'smooth' }); } finally { setBusy(false); } };
   const valid = f.title.trim() && f.assetId;
-  const save = (after?: 'submit' | 'publish') => run(async () => {
-    if (!valid) throw new Error('Add a title and choose a graphic first.');
+  // The main action is Publish (admins) or Submit for approval (editors). When neither is on offer, Save is the main action.
+  const hasMainAction = admin ? isNew || status === 'draft' || status === 'pending' : isNew || status === 'draft' || (status === 'published' && !slide?.pendingSubmitted);
+  const save = (after?: 'submit' | 'publish', over?: Form) => run(async () => {
+    const ff = over ?? f;
+    if (!(ff.title.trim() && ff.assetId)) throw new Error('Add a title and choose a graphic first.');
     if (isNew) {
-      const r = await oapi.post('/slides', { ...body(), ...(after === 'publish' ? { publish: true } : after === 'submit' ? { submit: true } : {}) });
+      const r = await oapi.post('/slides', { ...body(ff), ...(after === 'publish' ? { publish: true } : after === 'submit' ? { submit: true } : {}) });
       await done(after === 'publish' ? 'Published.' : after === 'submit' ? 'Submitted for approval.' : 'Draft saved.', `/slides/${r.id}`);
     } else {
-      await oapi.patch(`/slides/${slide.id}`, body());
+      await oapi.patch(`/slides/${slide.id}`, body(ff));
       if (after === 'submit') await oapi.post(`/slides/${slide.id}/submit`);
       if (after === 'publish') await oapi.post(`/slides/${slide.id}/publish`);
       await done(after === 'submit' ? 'Submitted for approval.' : after === 'publish' ? 'Published.' : 'Saved.');
@@ -261,7 +288,7 @@ function EditView({ slide }: { slide?: any }) {
                   {isNew && <Button onClick={() => nav('/slides/design')}>Design one</Button>}
                   {isNew && pco?.connected && <Button disabled={calBusy} onClick={() => setCalOpen(true)}>{calBusy ? 'Importing…' : 'From calendar'}</Button>}
                   <Button disabled={locked || archived} icon="media" onClick={() => setPick(true)}>{f.assetId ? 'Change graphic' : 'Choose graphic'}</Button>
-                  {aiOn && f.assetId && f.asset?.type !== 'stream' && <Button disabled={locked || archived || suggesting} onClick={() => void suggest(f.assetId)}>{suggesting ? 'Reading…' : 'Suggest details'}</Button>}
+                  {aiOn && f.assetId && f.asset?.type !== 'stream' && <Button disabled={locked || archived || suggesting} onClick={() => void openSuggestions()}>{suggesting ? 'Reading…' : 'Suggest details'}</Button>}
                 </div>
                 {suggested && <p className="caption text-muted">{suggested}</p>}
               </div>
@@ -322,7 +349,7 @@ function EditView({ slide }: { slide?: any }) {
             <div className="flex flex-col gap-2">
               {!locked && !archived && (
                 <>
-                  <Button variant={admin ? 'secondary' : 'primary'} disabled={busy || !valid} onClick={() => save()}>{isNew || status === 'draft' ? 'Save draft' : 'Save changes'}</Button>
+                  <Button variant={hasMainAction ? 'secondary' : 'primary'} disabled={busy || !valid} onClick={() => save()}>{isNew || status === 'draft' ? 'Save draft' : 'Save changes'}</Button>
                   {admin
                     ? (isNew || status === 'draft' || status === 'pending') && <Button variant="primary" icon="approve" disabled={busy || !valid} onClick={() => save('publish')}>Publish now</Button>
                     : (isNew || status === 'draft' || (status === 'published' && !slide.pendingSubmitted)) && <Button variant="primary" disabled={busy || !valid} onClick={() => save('submit')}>Submit for approval</Button>}
@@ -340,6 +367,20 @@ function EditView({ slide }: { slide?: any }) {
         </div>
       </div>
       <AssetPicker open={pick} onClose={() => setPick(false)} onPick={(a) => { const nt = a.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '); nameTitle.current = f.title ? '' : nt; upd({ assetId: a.id, asset: a, title: f.title || nt }); if (aiOn && a.type !== 'stream') void suggest(a.id); }} />
+      <Dialog open={!!sugg} onClose={() => setSugg(null)} title="Suggested details"
+        footer={<><Button onClick={() => setSugg(null)}>Cancel</Button><Button variant="primary" disabled={!pickedKeys.length || busy} onClick={applySuggestions}>{isNew ? 'Apply and save draft' : 'Apply and save'}</Button></>}>
+        {sugg && <div className="flex flex-col gap-3">
+          <p className="body text-muted">Read from the graphic. Untick anything you don’t want. Applying fills these in and saves the slide.</p>
+          {sugg.rows.map((r: any) => (
+            <label key={r.key} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
+              <input type="checkbox" className="mt-1" checked={pickedKeys.includes(r.key)} onChange={(e) => setPickedKeys((k) => e.target.checked ? [...k, r.key] : k.filter((x) => x !== r.key))} />
+              <span className="min-w-0 flex-1"><span className="body-strong block">{r.label}</span>
+                <span className="body block">{r.next}</span>
+                <span className="caption block text-faint">{r.cur ? `Now: ${r.cur}` : 'Now: empty'}</span></span>
+            </label>
+          ))}
+        </div>}
+      </Dialog>
       {pco?.connected && <CalendarPicker open={calOpen} onClose={() => setCalOpen(false)} onPick={(e, o) => void fromEvent(e, o)} tz={tz} defaults={{ leadDays: pco.options.leadDays, endMode: pco.options.endMode }} />}
       {confirmNode}
     </>

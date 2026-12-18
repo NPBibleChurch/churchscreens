@@ -114,7 +114,7 @@ export async function refreshDueBoards(ctx: Ctx, nowMs = Date.now()): Promise<nu
     const cfg = parseConfig(b.config);
     const due = b.pendingAssetId || !b.lastCheckedAt || nowMs - +b.lastCheckedAt >= cfg.refreshMinutes * 60_000;
     if (!due) continue;
-    const org = await ctx.d.c.orgs.findOne({ _id: b.orgId }); if (!org || org.suspended) continue;
+    const org = await ctx.d.c.orgs.findOne({ _id: b.orgId }); if (!org || org.suspended || !pcoOptions(org).boardEnabled) continue;
     const slide = await ctx.d.c.slides.findOne({ _id: new ObjectId(b.slideId) });
     if (!slide) { await ctx.d.c.boards.deleteOne({ _id: b._id }); continue; }
     if (slide.status === 'archived') continue;

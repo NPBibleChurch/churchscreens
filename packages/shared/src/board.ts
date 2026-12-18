@@ -65,6 +65,8 @@ export const PcoOptionsSchema = z.object({
   visibility: z.enum(['church-center', 'all']).default('church-center'),
   includeTagIds: list.default([]), excludeTagIds: list.default([]),
   excludeWords: list.default([]),
+  /** Lets people make and keep updating "This week at church" slides. The calendar picker works either way. */
+  boardEnabled: z.boolean().default(true),
 });
 export type PcoOptions = z.infer<typeof PcoOptionsSchema>;
 export const defaultPcoOptions = (): PcoOptions => PcoOptionsSchema.parse({});

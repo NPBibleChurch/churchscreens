@@ -52,6 +52,7 @@ export type EventContext = z.infer<typeof EventCtx>;
 export async function pcoRoutes(app: FastifyInstance, ctx: Ctx) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const admin = guard(app, ctx, 'admin'); const editor = guard(app, ctx, 'editor');
+  const boardOn = (org: OrgDoc) => { need(org); if (!pcoOptions(org).boardEnabled) throw new HttpError(409, 'Calendar slides are turned off. An admin can turn them on in Settings.', 'board_disabled'); };
   const need = (org: OrgDoc) => { if (!pcoConnected(org)) throw new HttpError(409, 'Planning Center is not connected. An admin can connect it in Settings.', 'pco_not_connected'); };
   const persist = async (org: OrgDoc, patch: Record<string, unknown>) => { await ctx.d.c.orgs.updateOne({ _id: org._id }, { $set: patch }); resetSingleOrgCache(); clearPcoCache(org._id); };
 
@@ -134,13 +135,13 @@ export async function pcoRoutes(app: FastifyInstance, ctx: Ctx) {
 
   /** A picture of what the slide would show right now, without saving anything. */
   r.post('/calendar-boards/preview', { preHandler: editor, schema: { body: BoardBody } }, async (req) => {
-    const { org } = req.oa!; need(org); const cfg = cfgOf(req.body.config);
+    const { org } = req.oa!; boardOn(org); const cfg = cfgOf(req.body.config);
     const c = await computeBoard(ctx, org, cfg, { draw: true });
     return { image: `data:image/jpeg;base64,${(await (await import('sharp')).default(c.png!).resize(1280).jpeg({ quality: 82 }).toBuffer()).toString('base64')}`, shown: c.sel.shown.length, total: c.sel.total };
   });
 
   r.post('/calendar-boards', { preHandler: editor, schema: { body: z.object({ config: z.record(z.string(), z.unknown()), title: z.string().trim().min(1).max(100).optional(), tags: z.array(z.string()).max(20).default([]), durationSec: z.number().int().min(3).max(600).nullable().optional() }) } }, async (req, reply) => {
-    const oa = req.oa!; need(oa.org); const cfg = cfgOf(req.body.config);
+    const oa = req.oa!; boardOn(oa.org); const cfg = cfgOf(req.body.config);
     const first = await computeBoard(ctx, oa.org, cfg, { draw: true }); // fails first, before anything is saved, if Planning Center is unreachable
     const now = new Date(); const slideId = new ObjectId();
     const asset = await createBoardAsset(ctx, oa.org, oa.actor.userId, cfg, first.png!);
@@ -158,7 +159,7 @@ export async function pcoRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   r.put('/calendar-boards/:id', { preHandler: editor, schema: { params: IdParam, body: BoardBody } }, async (req) => {
-    const oa = req.oa!; need(oa.org); const cfg = cfgOf(req.body.config);
+    const oa = req.oa!; boardOn(oa.org); const cfg = cfgOf(req.body.config);
     const b = await ctx.d.c.boards.findOne({ slideId: req.params.id, orgId: oa.org._id }); if (!b) throw notFound('That calendar slide');
     await ctx.d.c.boards.updateOne({ _id: b._id }, { $set: { config: cfg as any, updatedAt: new Date() } });
     await refreshBoard(ctx, oa.org, { ...b, config: cfg as any }, { force: true, wait: true });
@@ -166,7 +167,7 @@ export async function pcoRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   r.post('/calendar-boards/:id/refresh', { preHandler: editor, schema: { params: IdParam } }, async (req) => {
-    const oa = req.oa!; need(oa.org); const b = await ctx.d.c.boards.findOne({ slideId: req.params.id, orgId: oa.org._id }); if (!b) throw notFound('That calendar slide');
+    const oa = req.oa!; boardOn(oa.org); const b = await ctx.d.c.boards.findOne({ slideId: req.params.id, orgId: oa.org._id }); if (!b) throw notFound('That calendar slide');
     clearPcoCache(oa.org._id); await refreshBoard(ctx, oa.org, b, { force: true, wait: true });
     return boardJson((await ctx.d.c.boards.findOne({ _id: b._id }))!);
   });

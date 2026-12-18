@@ -16,6 +16,7 @@ const LOOKS: { name: string; bg: string; bg2: string | null; text: string; accen
   { name: 'Slate', bg: '#1d2127', bg2: null, text: '#f4f5f7', accent: '#6ee7b7' },
   { name: 'Paper', bg: '#f6f1e7', bg2: null, text: '#1f2a24', accent: '#b4541a' },
 ];
+const lift = (hex: string, t = 0.22) => { const n = parseInt(hex.slice(1), 16); const c = (v: number) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0'); return `#${c(n >> 16)}${c((n >> 8) & 255)}${c(n & 255)}`; };
 const num = (v: string, lo: number, hi: number, d: number) => Math.max(lo, Math.min(hi, Math.round(Number(v)) || d));
 
 /** Create or edit a "This week at church" slide that redraws itself from Planning Center. */
@@ -25,6 +26,7 @@ export function CalendarBoardPage() {
   const { org, can } = useSession();
   const pcoQ = useOrgQuery<any>(['org'], '/org');
   const connected = !!pcoQ.data?.settings?.pco?.connected;
+  const enabled = pcoQ.data?.settings?.pco?.options?.boardEnabled !== false;
   const tags = useOrgQuery<any[]>(['pco-tags'], '/calendar/tags', { enabled: connected });
   const boardQ = useOrgQuery<any>(['board', id], `/calendar-boards/${id}`, { enabled: !isNew });
   const slideQ = useOrgQuery<any>(['slide', id], `/slides/${id}`, { enabled: !isNew });
@@ -43,14 +45,14 @@ export function CalendarBoardPage() {
   // Live preview, drawn by the same code that draws the slide.
   const [img, setImg] = React.useState(''); const [pv, setPv] = React.useState<{ shown: number; total: number } | null>(null); const [pvErr, setPvErr] = React.useState(''); const [pvBusy, setPvBusy] = React.useState(false);
   React.useEffect(() => {
-    if (!connected || !loaded) return; let dead = false;
+    if (!connected || !enabled || !loaded) return; let dead = false;
     const t = setTimeout(async () => {
       setPvBusy(true);
       try { const r = await oapi.post<any>('/calendar-boards/preview', { config: full }); if (!dead) { setImg(r.image); setPv({ shown: r.shown, total: r.total }); setPvErr(''); } }
       catch (e) { if (!dead) setPvErr(errMsg(e)); } finally { if (!dead) setPvBusy(false); }
     }, 450);
     return () => { dead = true; clearTimeout(t); };
-  }, [full, connected, loaded]);
+  }, [full, connected, enabled, loaded]);
 
   const run = async (name: string, fn: () => Promise<void>) => { setErr(''); setBusy(name); try { await fn(); } catch (e) { setErr(errMsg(e)); window.scrollTo({ top: 0, behavior: 'smooth' }); } finally { setBusy(''); } };
   const dur = num(meta.durationSec, 3, 600, 15);
@@ -72,15 +74,16 @@ export function CalendarBoardPage() {
   if (pcoQ.isLoading || (!isNew && (boardQ.isLoading || slideQ.isLoading))) return <Spinner />;
   if (!isNew && (boardQ.error || slideQ.error)) return <ErrorNote error={boardQ.error ?? slideQ.error} />;
   const st = cfg.style; const b = boardQ.data; const canEdit = can('editor');
-  const swatch = (l: (typeof LOOKS)[number]) => <button key={l.name} type="button" aria-label={l.name} title={l.name} onClick={() => sub('style', { bg: l.bg, bg2: l.bg2, text: l.text, accent: l.accent })} className="h-9 w-14 rounded-lg border border-line" style={{ background: `linear-gradient(135deg, ${l.bg}, ${l.bg2 ?? l.bg})`, outline: st.bg === l.bg && st.accent === l.accent ? '2px solid var(--accent, #1f6f5a)' : 'none', outlineOffset: 2 }}><span className="block text-[11px] font-semibold" style={{ color: l.accent }}>Aa</span></button>;
+  const swatch = (l: (typeof LOOKS)[number]) => <button key={l.name} type="button" aria-label={l.name} title={l.name} onClick={() => sub('style', { bg: l.bg, bg2: st.bg2 ? (l.bg2 ?? lift(l.bg)) : null, text: l.text, accent: l.accent })} className="h-9 w-14 rounded-lg border border-line" style={{ background: st.bg2 ? `linear-gradient(135deg, ${l.bg}, ${l.bg2 ?? lift(l.bg)})` : l.bg, outline: st.bg === l.bg && st.accent === l.accent ? '2px solid var(--accent, #1f6f5a)' : 'none', outlineOffset: 2 }}><span className="block text-[11px] font-semibold" style={{ color: l.accent }}>Aa</span></button>;
   const color = (label: string, k: 'bg' | 'text' | 'accent') => <label className="flex items-center gap-2"><input type="color" aria-label={label} value={st[k]} onChange={(e) => sub('style', { [k]: e.target.value })} className="h-8 w-10 cursor-pointer rounded border border-line bg-transparent p-0.5" /><span className="body">{label}</span></label>;
 
   return (
     <>
       <Crumbs items={[{ label: 'Slides', to: '/slides' }, ...(isNew ? [] : [{ label: slideQ.data?.title ?? 'Slide', to: `/slides/${id}` }]), { label: isNew ? 'This week at church' : 'Calendar layout' }]} />
       <PageHeader title={isNew ? 'This week at church' : 'Calendar layout'} sub="A slide that lists what is coming up from Planning Center and redraws itself when the calendar changes."
-        actions={!isNew && canEdit && <div className="flex gap-2"><Button onClick={refresh} disabled={!!busy}>{busy === 'refresh' ? 'Checking…' : 'Check now'}</Button><Button variant="danger" onClick={stop} disabled={!!busy}>Stop updating</Button></div>} />
+        actions={!isNew && canEdit && <div className="flex gap-2"><Button onClick={refresh} disabled={!!busy || !enabled}>{busy === 'refresh' ? 'Checking…' : 'Check now'}</Button><Button variant="danger" onClick={stop} disabled={!!busy}>Stop updating</Button></div>} />
       {!connected && <Banner tone="pending" title="Planning Center is not connected">{can('admin') ? <>Connect it in <a className="underline" href="/settings/planning-center" onClick={(e) => { e.preventDefault(); nav('/settings/planning-center'); }}>Settings</a> first.</> : 'Ask an admin to connect it in Settings.'}</Banner>}
+      {connected && !enabled && <Banner tone="pending" title="Calendar slides are turned off">This slide is not being updated. {can('admin') ? <>Turn them back on in <a className="underline" href="/settings/planning-center" onClick={(e) => { e.preventDefault(); nav('/settings/planning-center'); }}>Settings</a>.</> : 'An admin can turn them back on in Settings.'}</Banner>}
       {err && <Banner tone="offline" title="Couldn’t save">{err}</Banner>}
       {b?.error && <Banner tone="offline" title="The last update failed">{b.error}</Banner>}
       <div className="flex flex-wrap items-start gap-6">
@@ -116,6 +119,8 @@ export function CalendarBoardPage() {
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-2"><span className="body-strong">Color scheme</span><div className="flex flex-wrap gap-2">{LOOKS.map(swatch)}</div></div>
               <div className="flex flex-wrap gap-x-6 gap-y-2">{color('Background', 'bg')}{color('Text', 'text')}{color('Accent', 'accent')}</div>
+              <Switch label="Gradient background" description="Blend into a second color toward the corner." checked={!!st.bg2} onChange={(v) => sub('style', { bg2: v ? lift(st.bg) : null })} />
+              {st.bg2 && <label className="flex items-center gap-2"><input type="color" aria-label="Gradient end color" value={st.bg2} onChange={(e) => sub('style', { bg2: e.target.value })} className="h-8 w-10 cursor-pointer rounded border border-line bg-transparent p-0.5" /><span className="body">Gradient end color</span></label>}
               <div className="flex flex-wrap items-end gap-4">
                 <SegmentedControl label="Font" options={[{ value: 'sans', label: 'Modern' }, { value: 'serif', label: 'Classic' }]} value={st.font} onChange={(v) => sub('style', { font: v as any })} />
                 <SegmentedControl label="Text size" options={[{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Medium' }, { value: 'large', label: 'Large' }]} value={st.size} onChange={(v) => sub('style', { size: v as any })} />
@@ -150,7 +155,7 @@ export function CalendarBoardPage() {
             </div>
           </Card>
           <div className="flex flex-wrap gap-2 pb-6">
-            <Button variant="primary" disabled={!connected || !canEdit || !!busy} onClick={isNew ? create : save}>{busy === 'save' ? 'Saving…' : isNew ? 'Create slide' : 'Save and redraw'}</Button>
+            <Button variant="primary" disabled={!connected || !enabled || !canEdit || !!busy} onClick={isNew ? create : save}>{busy === 'save' ? 'Saving…' : isNew ? 'Create slide' : 'Save and redraw'}</Button>
             <Button onClick={() => nav(isNew ? '/slides' : `/slides/${id}`)}>Cancel</Button>
           </div>
         </div>

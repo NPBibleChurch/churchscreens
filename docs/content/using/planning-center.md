@@ -37,7 +37,7 @@ ChurchScreens tests them before saving. They are stored encrypted, only the last
 
 ## Which events are used
 
-Under **Which events to use** you choose what ChurchScreens considers. These apply to the picker and to every calendar slide.
+Under **Calendar settings** you choose what ChurchScreens considers. These apply to the picker and to every calendar slide.
 
 | Setting | What it does |
 | --- | --- |
@@ -45,10 +45,11 @@ Under **Which events to use** you choose what ChurchScreens considers. These app
 | Only events tagged | Keep only events with one of these Planning Center tags. |
 | Never show events tagged | Always leave out events with one of these tags. Handy for an "Internal" tag. |
 | Hide events whose name contains | Comma-separated words, for example `setup, staff, rehearsal`. |
+| “This week at church” slides | On by default. Turn it off to stop people creating calendar slides and to pause updating the existing ones, without disconnecting Planning Center. The **From calendar** picker keeps working. |
 | Start showing a slide (days before) | Used by **From calendar**. |
 | Stop showing a slide | At the end of the event day, or when the event ends. |
 
-Canceled events and events still waiting for approval in Planning Center are always left out.
+Times are the ones shown on Church Center. Setup and teardown blocks you add in Planning Center are not included. Canceled events and events still waiting for approval in Planning Center are always left out.
 
 ## Start a slide from an event
 
@@ -71,6 +72,6 @@ If [AI assist](/using/ai-assist) is on, it polishes the wording. The calendar is
 | You see | What to do |
 | --- | --- |
 | "Planning Center rejected the credentials" | The token was revoked or mistyped. Create a new one and paste it in again. |
-| The picker is empty | Check the filters under **Which events to use**. By default only events published to Church Center appear. |
+| The picker is empty | Check the filters under **Calendar settings**. By default only events published to Church Center appear. |
 | An event is missing | It may be canceled, unapproved, or have no future dates. |
 | Changes in Planning Center take a few minutes | Events are cached for five minutes. Use **Check now** on a calendar slide to refresh immediately. |

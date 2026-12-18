@@ -23,7 +23,7 @@ export function SlidesPage() {
   const toast = useToast();
   const [confirm, confirmNode] = useConfirm();
   const [sel, setSel] = React.useState<Set<string>>(new Set());
-  const pcoOn = !!useOrgQuery<any>(['org'], '/org').data?.settings?.pco?.connected;
+  const pcoSet = useOrgQuery<any>(['org'], '/org').data?.settings?.pco; const pcoOn = !!pcoSet?.connected && pcoSet?.options?.boardEnabled !== false;
   const res = useOrgQuery<any>(['slides', status, dq, tag, expiring], `/slides?status=${status}${expiring ? '&expiring=1' : ''}${dq ? `&q=${encodeURIComponent(dq)}` : ''}${tag ? `&tag=${encodeURIComponent(tag)}` : ''}`);
   const counts = res.data?.counts;
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v && v !== 'all' && v !== 'grid') n.set(k, v); else n.delete(k); setSp(n, { replace: true }); setSel(new Set()); };

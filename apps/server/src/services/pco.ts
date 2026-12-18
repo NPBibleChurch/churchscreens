@@ -156,6 +156,8 @@ export const filtersFrom = (o: PcoOptions, extra?: Partial<EventFilters>): Event
 });
 
 /** Upcoming, not-canceled occurrences from `now` to `until`, soonest first. */
+const isoOf = (v: unknown): string | null => { if (typeof v !== 'string' || !v) return null; const t = Date.parse(v); return Number.isFinite(t) ? new Date(t).toISOString() : null; };
+
 export async function listEvents(ctx: Ctx, org: OrgDoc, opts: { until: number; filters: EventFilters; force?: boolean }, rt: PcoRuntime = {}): Promise<CalEvent[]> {
   const force = !!opts.force; const f = opts.filters;
   const horizon = Math.floor(opts.until / 3_600_000); // cache key granularity
@@ -189,8 +191,12 @@ export async function listEvents(ctx: Ctx, org: OrgDoc, opts: { until: number; f
     if (exclude.has(eventId)) continue;
     const name = stripHtml(ea.name ?? a.name); if (!name) continue;
     if (words.some((w) => name.toLowerCase().includes(w))) continue;
+    // starts_at and ends_at also cover setup and teardown. The published times are the ones Church Center shows.
+    const startsAt = isoOf(a.published_starts_at) ?? new Date(a.starts_at).toISOString();
+    let endsAt = isoOf(a.published_ends_at) ?? isoOf(a.ends_at);
+    if (endsAt && Date.parse(endsAt) < Date.parse(startsAt)) endsAt = isoOf(a.ends_at);
     out.push({
-      id: String(inst.id), eventId, name, summary: stripHtml(ea.summary), startsAt: new Date(a.starts_at).toISOString(), endsAt: a.ends_at ? new Date(a.ends_at).toISOString() : null,
+      id: String(inst.id), eventId, name, summary: stripHtml(ea.summary), startsAt, endsAt,
       allDay: !!a.all_day_event, location: stripHtml(a.location), imageUrl: ea.image_url || a.image_url || null, url: a.church_center_url || null, recurrence: stripHtml(a.compact_recurrence_description) || null,
     });
   }

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Badge, Banner, Button, Card, Select, TextField } from '../ds';
+import { Badge, Banner, Button, Card, Select, Switch, TextField } from '../ds';
 import { Spinner, useConfirm, useToast } from '../ui';
 import { errMsg, oapi } from '../lib/api';
 import { useOrgQuery } from '../lib/session';
@@ -33,7 +33,7 @@ export function PlanningCenterTab() {
     await run('disconnect', async () => { await oapi.del('/pco'); await refresh(); toast('Planning Center disconnected.'); });
   };
   const saveOptions = () => run('opts', async () => {
-    await oapi.put('/pco/options', { leadDays: Math.max(0, Math.min(120, Number(o.leadDays) || 0)), endMode: o.endMode, visibility: o.visibility, includeTagIds: o.includeTagIds, excludeTagIds: o.excludeTagIds, excludeWords: o.excludeWords.split(',').map((w: string) => w.trim()).filter(Boolean) });
+    await oapi.put('/pco/options', { leadDays: Math.max(0, Math.min(120, Number(o.leadDays) || 0)), endMode: o.endMode, visibility: o.visibility, boardEnabled: o.boardEnabled !== false, includeTagIds: o.includeTagIds, excludeTagIds: o.excludeTagIds, excludeWords: o.excludeWords.split(',').map((w: string) => w.trim()).filter(Boolean) });
     await refresh(); toast('Calendar settings saved.');
   });
 
@@ -68,8 +68,9 @@ export function PlanningCenterTab() {
         </div>
       </Card>
       {connected && o && (
-        <Card title="Which events to use" style={{ marginTop: 24 }}>
+        <Card title="Calendar settings" style={{ marginTop: 24 }}>
           <div className="flex flex-col gap-4">
+            <Switch label="“This week at church” slides" description="Lets people create calendar slides that redraw themselves. Turn off to stop them all updating. The From calendar picker keeps working." checked={o.boardEnabled !== false} onChange={(v) => setO({ ...o, boardEnabled: v })} />
             <p className="body text-muted">These apply to the calendar picker and to every “This week at church” slide. Each calendar slide can narrow them further.</p>
             <Select label="Events to include" value={o.visibility} onChange={(e) => setO({ ...o, visibility: e.target.value })} options={[{ value: 'church-center', label: 'Only events published to Church Center' }, { value: 'all', label: 'All approved events' }]} hint="Canceled events and events still waiting for approval are always left out." />
             <TagPicker label="Only events tagged" tags={tags.data ?? []} value={o.includeTagIds} onChange={(v) => setO({ ...o, includeTagIds: v })} />

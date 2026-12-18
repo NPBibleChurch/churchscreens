@@ -72,7 +72,7 @@ See [Email](/self-hosting/email) for what to set for each provider.
 | `HOST` | `0.0.0.0` | The address to listen on. |
 | `LOG_LEVEL` | `info` | Log detail. |
 | `NODE_ENV` | `development` | Set to `production` for real use. The Docker image sets it. |
-| `ALLOW_PRIVATE_URLS` | `false` | Let web page snapshots reach private network addresses. Leave off. See [Security](/reference/security). |
+| `ALLOW_PRIVATE_URLS` | `false` | Let web page snapshots, and an AI assist provider with a custom address, reach private network addresses. Leave off unless your AI model runs on your own network. See [Security](/reference/security). |
 
 ## A minimal production `.env`
 

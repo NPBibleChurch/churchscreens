@@ -55,6 +55,7 @@ Nothing, unless you set it up:
 
 * **Email** goes to the SMTP provider you configure.
 * **Storage** goes to the S3 bucket you configure.
+* **AI assist**, only if an owner or admin turns it on, sends a small copy of the graphic you picked to the AI provider they chose. The API key is stored encrypted and never returned to the browser. See [AI assist](/using/ai-assist).
 * The server does not phone home, and there is no analytics. The web page snapshots use only the addresses you enter.
 
 ## Reporting a problem

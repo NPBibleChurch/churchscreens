@@ -6,7 +6,11 @@ export const oid = (v: string | ObjectId): ObjectId => (typeof v === 'string' ? 
 export const isOid = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{24}$/i.test(v);
 
 export interface OrgDoc { _id: Id; name: string; slug: string; timezone: string; settings: OrgSettings; quotas?: { storageBytes?: number; screens?: number }; suspended?: boolean; createdAt: Date }
-export interface OrgSettings { defaultSlideDurationSec: number; archiveAfterDays: number; defaultPlaylistId?: string | null; maxUploadMb: number; branding?: { color?: string } }
+export interface OrgSettings { defaultSlideDurationSec: number; archiveAfterDays: number; defaultPlaylistId?: string | null; maxUploadMb: number; branding?: { color?: string };
+  /** AI assist provider. The API key is stored encrypted and is never sent to the browser. */
+  ai?: { provider: 'anthropic' | 'openai' | 'google' | 'compatible'; model: string; baseUrl?: string | null; keyEnc?: string | null; keyHint?: string | null } | null;
+  /** Weekly email to owners and admins. `day` is 0 (Sunday) to 6, `hour` is 0 to 23 in the church's time zone. */
+  digest?: { enabled: boolean; day: number; hour: number; lastSentAt?: Date | null } }
 export interface LocationDoc { _id: Id; orgId: Id; name: string; timezone?: string | null; createdAt: Date }
 export interface UserDoc { _id: Id; email: string; name: string; passwordHash: string | null; mfa: { enabled: boolean; secret?: string | null; pendingSecret?: string | null }; preferences: { theme: 'system' | 'light' | 'dark' }; createdAt: Date; lastLoginAt?: Date }
 export interface MembershipDoc { _id: Id; userId: Id; orgId: Id; role: 'owner' | 'admin' | 'editor' | 'viewer'; locationIds?: string[]; createdAt: Date }

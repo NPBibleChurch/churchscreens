@@ -144,6 +144,32 @@ function EditView({ slide }: { slide?: any }) {
   const [err, setErr] = React.useState('');
   const [tagDraft, setTagDraft] = React.useState('');
   const upd = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
+  // AI assist: when the church has set up a provider, read the chosen graphic and fill only what is still blank.
+  const orgQ = useOrgQuery<any>(['org'], '/org');
+  const aiOn = !!orgQ.data?.settings?.ai?.configured;
+  const [suggesting, setSuggesting] = React.useState(false);
+  const [suggested, setSuggested] = React.useState('');
+  const nameTitle = React.useRef('');
+  const suggest = async (assetId: string) => {
+    setSuggesting(true); setSuggested('');
+    try {
+      let s: any = null;
+      for (let i = 0; i < 12 && !s; i++) { // a fresh upload may still be processing
+        try { s = await oapi.post<any>(`/assets/${assetId}/suggest`, {}); } catch (e: any) { if (e?.code !== 'not_ready' && e?.status !== 409) throw e; await new Promise((r) => setTimeout(r, 2500)); }
+      }
+      if (!s) return;
+      setF((x) => {
+        if (x.assetId !== assetId) return x;
+        const p: Partial<Form> = {};
+        if ((!x.title || x.title === nameTitle.current) && s.title) p.title = s.title;
+        if (!x.kicker && s.subtitle) p.kicker = s.subtitle;
+        if (!x.tags.length && s.tags?.length) p.tags = s.tags;
+        if (s.endsAt && !x.window.startsAt && !x.window.endsAt) p.window = { ...x.window, endsAt: s.endsAt };
+        return { ...x, ...p };
+      });
+      setSuggested(s.endsAt ? 'Filled in from the graphic, including an end date. Check them before you save.' : 'Filled in from the graphic. Check them before you save.');
+    } catch (e) { toast(errMsg(e), 'offline'); } finally { setSuggesting(false); }
+  };
   const w = f.window;
   const setW = (p: Partial<Win>) => upd({ window: { ...w, ...p } });
   const status = slide?.status as string | undefined;
@@ -205,7 +231,9 @@ function EditView({ slide }: { slide?: any }) {
                   {f.asset?.design && <Button disabled={locked || archived} onClick={() => nav(`/slides/design?asset=${f.assetId}${slide ? `&slide=${slide.id}` : ''}`)}>Edit design</Button>}
                   {isNew && <Button onClick={() => nav('/slides/design')}>Design one</Button>}
                   <Button disabled={locked || archived} icon="media" onClick={() => setPick(true)}>{f.assetId ? 'Change graphic' : 'Choose graphic'}</Button>
+                  {aiOn && f.assetId && f.asset?.type !== 'stream' && <Button disabled={locked || archived || suggesting} onClick={() => void suggest(f.assetId)}>{suggesting ? 'Reading…' : 'Suggest details'}</Button>}
                 </div>
+                {suggested && <p className="caption text-muted">{suggested}</p>}
               </div>
             </div>
           </Card>
@@ -281,7 +309,7 @@ function EditView({ slide }: { slide?: any }) {
           </Card>
         </div>
       </div>
-      <AssetPicker open={pick} onClose={() => setPick(false)} onPick={(a) => upd({ assetId: a.id, asset: a, title: f.title || a.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ') })} />
+      <AssetPicker open={pick} onClose={() => setPick(false)} onPick={(a) => { const nt = a.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '); nameTitle.current = f.title ? '' : nt; upd({ assetId: a.id, asset: a, title: f.title || nt }); if (aiOn && a.type !== 'stream') void suggest(a.id); }} />
       {confirmNode}
     </>
   );

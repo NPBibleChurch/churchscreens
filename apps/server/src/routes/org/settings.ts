@@ -11,26 +11,44 @@ import { audit } from '../../audit.js';
 import { hashToken, randomToken } from '../../security.js';
 import { IdParam, changed, orgStorageBytes, toOid, blobUrl } from './util.js';
 import { screenJson } from './screens.js';
+import { loadAi } from './ai.js';
+import { DEFAULT_DIGEST, buildDigest } from '../../services/digest.js';
 
 export async function settingsRoutes(app: FastifyInstance, ctx: Ctx) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const any = guard(app, ctx, 'viewer'); const admin = guard(app, ctx, 'admin'); const owner = guard(app, ctx, 'owner');
-  const orgJson = (o: any, role: string) => ({ id: String(o._id), name: o.name, slug: o.slug, timezone: o.timezone, settings: o.settings, quotas: ctx.cfg.SELF_HOSTED ? undefined : o.quotas ?? {}, role });
+  const orgJson = (o: any, role: string) => ({ id: String(o._id), name: o.name, slug: o.slug, timezone: o.timezone, settings: { ...o.settings, ai: { configured: !!loadAi(ctx, o) }, digest: { ...DEFAULT_DIGEST, ...(o.settings.digest ?? {}) } }, quotas: ctx.cfg.SELF_HOSTED ? undefined : o.quotas ?? {}, role });
 
   r.get('/org', { preHandler: any }, async (req) => orgJson(req.oa!.org, req.oa!.role));
   r.patch('/org', { preHandler: admin, schema: { body: z.object({
     name: z.string().trim().min(2).max(120).optional(), timezone: z.string().optional(),
-    settings: z.object({ defaultSlideDurationSec: z.number().int().min(1).max(600).optional(), archiveAfterDays: z.number().int().min(0).max(3650).optional(), defaultPlaylistId: z.string().nullable().optional(), maxUploadMb: z.number().int().min(1).max(51200).optional() }).optional(),
+    settings: z.object({ defaultSlideDurationSec: z.number().int().min(1).max(600).optional(), archiveAfterDays: z.number().int().min(0).max(3650).optional(), defaultPlaylistId: z.string().nullable().optional(), maxUploadMb: z.number().int().min(1).max(51200).optional(),
+      digest: z.object({ enabled: z.boolean(), day: z.number().int().min(0).max(6), hour: z.number().int().min(0).max(23) }).optional() }).optional(),
   }) } }, async (req) => {
     const { org, actor } = req.oa!; const b = req.body; const set: any = {};
     if (b.name) set.name = b.name;
     if (b.timezone) { try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }); } catch { throw bad('That time zone is not recognized.'); } set.timezone = b.timezone; }
-    for (const [k, v] of Object.entries(b.settings ?? {})) if (v !== undefined) set[`settings.${k}`] = v;
+    for (const [k, v] of Object.entries(b.settings ?? {})) if (v !== undefined && k !== 'digest') set[`settings.${k}`] = v;
+    if (b.settings?.digest) {
+      // Turning the digest on starts the clock now, so it does not fire for a time that has already passed this week.
+      const prev = (await ctx.d.c.orgs.findOne({ _id: org._id }))?.settings.digest; // fresh: the worker updates lastSentAt
+      set['settings.digest'] = { ...b.settings.digest, lastSentAt: prev?.enabled ? prev.lastSentAt ?? null : new Date() };
+    }
     if (Object.keys(set).length) await ctx.d.c.orgs.updateOne({ _id: org._id }, { $set: set });
     await audit(ctx, org._id, actor, 'org.update', { type: 'org', id: String(org._id), name: org.name }, b);
     changed(ctx, req.oa!, 'org');
     const fresh = (await ctx.d.c.orgs.findOne({ _id: org._id }))!;
     return orgJson(fresh, req.oa!.role);
+  });
+
+  /** Sends the digest to the signed-in admin only, so they can see what it looks like. */
+  r.post('/digest/test', { preHandler: admin }, async (req) => {
+    const { org, actor } = req.oa!;
+    const me = await ctx.d.c.users.findOne({ _id: toOid(actor.userId) });
+    if (!me) throw notFound('Your account');
+    const { subject, content } = await buildDigest(ctx, org);
+    await ctx.mail.send(me.email, `[Test] ${subject}`, content);
+    return { ok: true, to: me.email };
   });
 
   // --- Locations ---

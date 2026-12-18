@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import { Badge, Banner, Button, Card, SegmentedControl, Select, Tabs, TextField } from '../ds';
+import { Badge, Banner, Button, Card, SegmentedControl, Select, Switch, Tabs, TextField } from '../ds';
 import { bytes, Dialog, Empty, ErrorNote, IconButton, PageHeader, Spinner, useConfirm, useToast } from '../ui';
 import { api, errMsg, oapi } from '../lib/api';
 import { applyTheme, useOrgQuery, useSession, useTheme } from '../lib/session';
@@ -67,7 +67,83 @@ function General() {
           {admin && <div><Button variant="primary" onClick={save}>Save settings</Button></div>}
         </div>
       </Card>
+      {admin && <DigestCard org={q.data} />}
+      {admin && <AiCard />}
     </div>
+  );
+}
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const hourLabel = (h: number) => `${h % 12 || 12}:00 ${h < 12 ? 'AM' : 'PM'}`;
+
+function DigestCard({ org }: { org: any }) {
+  const qc = useQueryClient(); const toast = useToast();
+  const [d, setD] = React.useState(org.settings.digest);
+  const [err, setErr] = React.useState(''); const [busy, setBusy] = React.useState(false);
+  const save = async (next: typeof d) => {
+    setErr(''); setD(next);
+    try { await oapi.patch('/org', { settings: { digest: { enabled: next.enabled, day: next.day, hour: next.hour } } }); await qc.invalidateQueries({ queryKey: ['o'] }); toast(next.enabled ? 'Weekly digest saved.' : 'Weekly digest is off.'); }
+    catch (e) { setErr(errMsg(e)); }
+  };
+  const test = async () => { setBusy(true); setErr(''); try { const r = await oapi.post<any>('/digest/test', {}); toast(`Sent a sample to ${r.to}.`); } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); } };
+  return (
+    <Card title="Weekly digest" style={{ marginTop: 24 }}>
+      <div className="flex flex-col gap-4">
+        {err && <Banner tone="offline">{err}</Banner>}
+        <Switch label="Email a weekly digest" description="A short summary for owners and admins: what is waiting for approval, what ends or starts this week, and any screens that went offline." checked={d.enabled} onChange={(v) => save({ ...d, enabled: v })} />
+        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+          <Select label="Day" value={String(d.day)} disabled={!d.enabled} onChange={(e) => save({ ...d, day: Number(e.target.value) })} options={DAYS.map((n, i) => ({ value: String(i), label: n }))} />
+          <Select label="Time" hint={`In ${org.timezone}.`} value={String(d.hour)} disabled={!d.enabled} onChange={(e) => save({ ...d, hour: Number(e.target.value) })} options={Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourLabel(h) }))} />
+        </div>
+        <div><Button onClick={test} disabled={busy}>{busy ? 'Sending…' : 'Send me a sample'}</Button></div>
+      </div>
+    </Card>
+  );
+}
+
+const PROVIDERS = [
+  { id: 'anthropic', label: 'Anthropic (Claude)', model: 'claude-sonnet-5-5', hint: 'Needs an API key from console.anthropic.com.' },
+  { id: 'openai', label: 'OpenAI', model: 'gpt-4o-mini', hint: 'Needs an API key from platform.openai.com.' },
+  { id: 'google', label: 'Google (Gemini)', model: 'gemini-2.0-flash', hint: 'Needs an API key from aistudio.google.com.' },
+  { id: 'compatible', label: 'Other (OpenAI-compatible)', model: '', hint: 'OpenRouter, Groq, Mistral, Ollama, LM Studio, or any service with an OpenAI-style API.' },
+] as const;
+
+function AiCard() {
+  const q = useOrgQuery<any>(['ai'], '/ai');
+  const qc = useQueryClient(); const toast = useToast(); const [confirm, confirmNode] = useConfirm();
+  const [f, setF] = React.useState<any>(null);
+  const [err, setErr] = React.useState(''); const [busy, setBusy] = React.useState('');
+  React.useEffect(() => { if (q.data) setF({ provider: q.data.provider ?? 'anthropic', model: q.data.model || (q.data.provider ? '' : PROVIDERS[0].model), baseUrl: q.data.baseUrl ?? '', apiKey: '' }); }, [q.data]);
+  if (!f) return null;
+  const p = PROVIDERS.find((x) => x.id === f.provider)!;
+  const saved = q.data;
+  const save = async () => {
+    setErr(''); setBusy('save');
+    try { await oapi.put('/ai', { provider: f.provider, model: f.model, baseUrl: f.provider === 'compatible' || f.baseUrl ? f.baseUrl || null : null, apiKey: f.apiKey || undefined }); await qc.invalidateQueries({ queryKey: ['o'] }); toast('AI assist saved.'); }
+    catch (e) { setErr(errMsg(e)); } finally { setBusy(''); }
+  };
+  const test = async () => { setErr(''); setBusy('test'); try { await oapi.post('/ai/test', {}); toast('Connected. The model answered.'); } catch (e) { setErr(errMsg(e)); } finally { setBusy(''); } };
+  const remove = async () => {
+    if (!(await confirm('Turn off AI assist?', 'This removes the saved API key. Suggestions will stop appearing in the slide editor.', 'Turn off'))) return;
+    try { await oapi.del('/ai'); await qc.invalidateQueries({ queryKey: ['o'] }); toast('AI assist is off.'); } catch (e) { setErr(errMsg(e)); }
+  };
+  return (
+    <Card title="AI assist" style={{ marginTop: 24 }}>
+      <div className="flex flex-col gap-4">
+        <p className="body text-muted">Optional. When a provider is set, the slide editor reads a flyer you pick and suggests a title, subtitle, tags and an end date. You review and edit everything before saving. The image is sent to your provider and to no one else. Bring your own key; usage is billed by the provider.</p>
+        {err && <Banner tone="offline">{err}</Banner>}
+        <Select label="Provider" hint={p.hint} value={f.provider} onChange={(e) => { const np = PROVIDERS.find((x) => x.id === e.target.value)!; setF({ ...f, provider: np.id, model: np.model || '' }); }} options={PROVIDERS.map((x) => ({ value: x.id, label: x.label }))} />
+        <TextField label="Model" hint="Pick one that can read images." value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} />
+        {(f.provider === 'compatible' || f.baseUrl) && <TextField label="Base URL" hint="For example https://openrouter.ai/api/v1 or http://localhost:11434/v1" value={f.baseUrl} onChange={(e) => setF({ ...f, baseUrl: e.target.value })} />}
+        <TextField label="API key" type="password" autoComplete="off" value={f.apiKey} placeholder={saved.hasKey ? `Saved ${saved.keyHint}. Leave blank to keep it.` : f.provider === 'compatible' ? 'Optional for local models' : ''} hint="Stored encrypted. It is never shown again." onChange={(e) => setF({ ...f, apiKey: e.target.value })} />
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={save} disabled={!!busy || !f.model}>{busy === 'save' ? 'Saving…' : 'Save AI settings'}</Button>
+          <Button onClick={test} disabled={!!busy || !saved.configured}>{busy === 'test' ? 'Testing…' : 'Test connection'}</Button>
+          {(saved.hasKey || saved.provider) && <Button variant="danger" onClick={remove}>Turn off</Button>}
+        </div>
+      </div>
+      {confirmNode}
+    </Card>
   );
 }
 

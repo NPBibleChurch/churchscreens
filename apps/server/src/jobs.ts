@@ -8,6 +8,7 @@ import type { Database } from './db.js';
 import type { Config } from './config.js';
 import { processAsset, recoverStuckAssets } from './services/media.js';
 import { audit } from './audit.js';
+import { runDigests } from './services/digest.js';
 
 export class Jobs {
   agenda: Agenda;
@@ -33,6 +34,7 @@ export class Jobs {
   async startWorker() {
     const ctx = this.ctx;
     this.agenda.define('process-asset', async (job) => { await processAsset(ctx, (job.attrs.data as any).assetId); }, { concurrency: this.cfg.WORKER_CONCURRENCY, lockLifetime: 60 * 60 * 1000 });
+    this.agenda.define('weekly-digest', async () => { await runDigests(ctx); });
     this.agenda.define('recover-assets', async () => { await recoverStuckAssets(ctx); });
     this.agenda.define('capture-url', async (job) => {
       const { assetId } = job.attrs.data as any;
@@ -54,6 +56,7 @@ export class Jobs {
     await this.agenda.every('1 minute', 'check-streams');
     await this.agenda.every('1 minute', 'check-screens');
     await this.agenda.every('1 minute', 'recover-assets');
+    await this.agenda.every('15 minutes', 'weekly-digest');
     await this.agenda.every('0 3 * * *', 'nightly', undefined, { timezone: 'UTC' });
     // Re-arm URL captures that lost their timer.
     for (const a of await ctx.d.c.assets.find({ type: 'url' }).toArray()) {

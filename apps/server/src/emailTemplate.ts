@@ -11,6 +11,8 @@ export interface EmailContent {
   quote?: { label?: string; text: string };
   /** Label/value rows, such as a slide's details. */
   details?: { label: string; value: string }[];
+  /** Titled lists, such as the sections of a digest. Each row has a main line and a smaller note under it. */
+  sections?: { title: string; rows: { label: string; note?: string }[]; empty?: string }[];
   button?: { label: string; url: string };
   /** Small print under the card. */
   footnote?: string;
@@ -46,6 +48,13 @@ export function renderEmail(c: EmailContent, opts: { publicUrl: string }): { htm
         <td style="padding:10px 14px;width:130px;font:600 13px/20px ${SANS};color:${T.faint};${i ? `border-top:1px solid ${T.line};` : ''}">${esc(d.label)}</td>
         <td style="padding:10px 14px;font:500 15px/20px ${SANS};color:${T.ink};${i ? `border-top:1px solid ${T.line};` : ''}">${esc(d.value)}</td></tr>`).join('')}
     </table>` : '';
+  const sections = (c.sections ?? []).map((sec) => `
+    <h2 style="margin:24px 0 8px;font:700 16px/22px ${DISPLAY};letter-spacing:-.005em;color:${T.ink}">${esc(sec.title)}</h2>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 4px;border:1px solid ${T.line};border-radius:8px;border-collapse:separate">
+      ${sec.rows.length ? sec.rows.map((row, i) => `<tr><td style="padding:10px 14px;${i ? `border-top:1px solid ${T.line};` : ''}">
+        <div style="font:600 15px/20px ${SANS};color:${T.ink}">${esc(row.label)}</div>${row.note ? `<div style="font:400 13px/18px ${SANS};color:${T.faint}">${esc(row.note)}</div>` : ''}</td></tr>`).join('')
+        : `<tr><td style="padding:12px 14px;font:400 14px/20px ${SANS};color:${T.faint}">${esc(sec.empty ?? 'Nothing to show.')}</td></tr>`}
+    </table>`).join('');
   const button = c.button ? `
     <table role="presentation" cellspacing="0" cellpadding="0" style="margin:8px 0 8px"><tr>
       <td style="background:${T.pine};border-radius:8px"><a href="${esc(c.button.url)}" style="display:inline-block;padding:12px 22px;font:600 16px/24px ${SANS};color:${T.onPine};text-decoration:none;border-radius:8px">${esc(c.button.label)}</a></td>
@@ -66,7 +75,7 @@ ${c.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0
     </td></tr>
     <tr><td style="background:${T.surface};border:1px solid ${T.line};border-radius:12px;padding:32px 32px 28px">
       <h1 style="margin:0 0 16px;font:700 24px/30px ${DISPLAY};letter-spacing:-.015em;color:${T.ink}">${esc(c.heading)}</h1>
-      ${paras}${quote}${details}${button}
+      ${paras}${quote}${details}${sections}${button}
     </td></tr>
     <tr><td style="padding:20px 8px 0;font:400 13px/20px ${SANS};color:${T.faint};text-align:center">
       ${c.footnote ? `${esc(c.footnote)}<br>` : ''}Sent by ChurchScreens, open-source digital signage for churches.
@@ -79,6 +88,7 @@ ${c.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0
     ...c.paragraphs.flatMap((p) => [plain(p), '']),
     ...(c.quote ? [`${c.quote.label ? c.quote.label + ':\n' : ''}${c.quote.text}`, ''] : []),
     ...(c.details ?? []).map((d) => `${d.label}: ${d.value}`), ...(c.details?.length ? [''] : []),
+    ...(c.sections ?? []).flatMap((sec) => [sec.title.toUpperCase(), ...(sec.rows.length ? sec.rows.map((r) => `- ${r.label}${r.note ? ` (${r.note})` : ''}`) : [`- ${sec.empty ?? 'Nothing to show.'}`]), '']),
     ...(c.button ? [`${c.button.label}: ${c.button.url}`, ''] : []),
     ...(c.footnote ? [c.footnote] : []),
   ].join('\n').trim() + '\n';

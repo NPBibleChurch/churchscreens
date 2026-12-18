@@ -6,7 +6,7 @@ import { segmentAt } from '@churchscreens/shared';
 import type { Ctx } from './context.js';
 import type { Database } from './db.js';
 import type { Config } from './config.js';
-import { processAsset } from './services/media.js';
+import { processAsset, recoverStuckAssets } from './services/media.js';
 import { audit } from './audit.js';
 
 export class Jobs {
@@ -17,7 +17,11 @@ export class Jobs {
   }
   bind(ctx: Ctx) { this.ctx = ctx; }
 
-  async enqueueProcess(assetId: string) { await this.agenda.ready; await this.agenda.now('process-asset', { assetId }); }
+  async enqueueProcess(assetId: string, delaySec = 0) {
+    await this.agenda.ready;
+    if (delaySec > 0) await this.agenda.schedule(new Date(Date.now() + delaySec * 1000), 'process-asset', { assetId });
+    else await this.agenda.now('process-asset', { assetId });
+  }
   async scheduleCapture(assetId: string, everySec: number) {
     await this.agenda.ready;
     await this.agenda.cancel({ name: 'capture-url', data: { assetId } });
@@ -29,6 +33,7 @@ export class Jobs {
   async startWorker() {
     const ctx = this.ctx;
     this.agenda.define('process-asset', async (job) => { await processAsset(ctx, (job.attrs.data as any).assetId); }, { concurrency: this.cfg.WORKER_CONCURRENCY, lockLifetime: 60 * 60 * 1000 });
+    this.agenda.define('recover-assets', async () => { await recoverStuckAssets(ctx); });
     this.agenda.define('capture-url', async (job) => {
       const { assetId } = job.attrs.data as any;
       const asset = await ctx.d.c.assets.findOne({ _id: new ObjectId(assetId) });
@@ -48,6 +53,7 @@ export class Jobs {
     await this.agenda.start();
     await this.agenda.every('1 minute', 'check-streams');
     await this.agenda.every('1 minute', 'check-screens');
+    await this.agenda.every('1 minute', 'recover-assets');
     await this.agenda.every('0 3 * * *', 'nightly', undefined, { timezone: 'UTC' });
     // Re-arm URL captures that lost their timer.
     for (const a of await ctx.d.c.assets.find({ type: 'url' }).toArray()) {

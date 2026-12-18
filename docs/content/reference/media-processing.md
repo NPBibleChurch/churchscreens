@@ -47,6 +47,22 @@ The original `.psd` is kept and downloadable. Documents over 100 megapixels, fil
 
 A video that is **already** a compatible H.264 MP4 within those limits is not re-encoded; it is just repackaged, which is fast and loses nothing. Accepted types: MP4, MOV, WebM.
 
+## Small servers, interruptions and retries
+
+Converting video is the heaviest job ChurchScreens does. It never loads a video into the app's memory: the file is streamed to disk, converted by ffmpeg, and streamed to storage. What takes memory is ffmpeg itself, and by default it uses a lot on a many-core machine.
+
+**Memory.** ChurchScreens reads the memory limit of the container it runs in (or `PROCESSING_MEMORY_MB`) and picks ffmpeg settings to fit:
+
+| Memory | Settings | Peak ffmpeg memory (4K source to 1080p) |
+|---|---|---|
+| Under 768 MB (for example a 512 MB Heroku dyno) | One thread, `veryfast` preset, no look-ahead | about 200 MB |
+| Under 3 GB | Two encoder threads, `veryfast` preset, short look-ahead | about 290 MB |
+| 3 GB or more | ffmpeg defaults, `medium` preset | not limited |
+
+On the smaller settings, a 4K video that needs converting is made at 1080p. A 4K video that is already compatible is only repackaged, so it keeps its 4K version. Files come out slightly larger than with the default preset. Conversion is slower on a small server, roughly real time or a little slower for a single thread.
+
+**Interruptions.** The worker reports in every 15 seconds while it converts. If it stops (the server restarted, was deployed, or ran out of memory), the item is picked up again within about two minutes and the conversion starts over. If ffmpeg is killed, or stops responding for three minutes, the attempt is retried. The second try uses lighter settings and the third the lightest. After three attempts, the item shows **Failed** with an explanation, and an admin can press **Reprocess** after fixing the cause (usually a shorter or smaller video). A file that is simply not a valid video fails right away without retrying.
+
 ## Web pages
 
 A web page slide is a picture, not a live page. The worker opens the page in a headless browser at 1920 × 1080, takes a screenshot, and stores it as a **snapshot**. It repeats on the **Refresh snapshot** interval you chose. Every capture has its own checksum, so players download only when it actually changes. Web pages need the browser component; see [Deploy to Heroku](/self-hosting/heroku#deploy-to-heroku-web-page-snapshots) for the one place it is left out, and [Security](/reference/security) for what addresses are blocked.

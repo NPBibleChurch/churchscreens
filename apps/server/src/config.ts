@@ -32,6 +32,8 @@ const Env = z.object({
   SMTP_FROM: z.string().default('ChurchScreens <no-reply@localhost>'),
   WEB_DIST: z.string().optional(),
   TMP_PATH: z.string().default('./data/tmp'),
+  /** Memory the process may use, in MB. Detected from the container when unset. Video conversion picks lighter ffmpeg settings on small instances. */
+  PROCESSING_MEMORY_MB: z.coerce.number().int().min(128).optional(),
   FFMPEG_PATH: z.string().default('ffmpeg'),
   FFPROBE_PATH: z.string().default('ffprobe'),
   NODE_ENV: z.string().default('development'),

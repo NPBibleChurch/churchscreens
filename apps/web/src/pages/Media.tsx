@@ -77,7 +77,7 @@ export function MediaPage() {
               <Thumb asset={a} className="rounded-lg border border-line" />
               <div className="flex items-start justify-between gap-2 px-0.5">
                 <div className="min-w-0"><span className="body-strong block truncate">{a.name}</span><span className="caption text-faint">{a.type === 'image' ? `${a.meta?.width ?? '?'}×${a.meta?.height ?? '?'}` : a.type} · {bytes(a.storedBytes)}</span></div>
-                {a.status === 'processing' ? <Badge tone="pending">{Math.round((a.progress ?? 0) * 100)}%</Badge> : a.status === 'failed' ? <Badge tone="offline">Failed</Badge> : a.slideCount ? <Badge>{a.slideCount} slide{a.slideCount > 1 ? 's' : ''}</Badge> : null}
+                {a.status === 'processing' ? <Badge tone="pending">{a.error ? 'Retrying' : `${Math.round((a.progress ?? 0) * 100)}%`}</Badge> : a.status === 'failed' ? <Badge tone="offline">Failed</Badge> : a.slideCount ? <Badge>{a.slideCount} slide{a.slideCount > 1 ? 's' : ''}</Badge> : null}
               </div>
             </button>
           ))}

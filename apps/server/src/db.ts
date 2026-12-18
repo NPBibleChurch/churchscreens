@@ -19,6 +19,8 @@ export interface AssetDoc {
   source: { blobKey?: string; sha256?: string; url?: string; filename?: string; mime?: string; bytes?: number };
   meta: { width?: number; height?: number; durationSec?: number; codec?: string; fps?: number; hasAudio?: boolean; hasAlpha?: boolean };
   status: 'processing' | 'ready' | 'failed'; progress?: number; error?: string | null; tags: string[];
+  /** Processing bookkeeping: how many times a worker has started on this asset, and when it last reported in. */
+  attempts?: number; heartbeatAt?: Date | null;
   refreshEverySec?: number; stream?: { live: boolean | null; checkedAt?: Date };
   /** Settings of the in-app slide designer, kept so a designed slide can be reopened and edited. */
   design?: Record<string, unknown>;

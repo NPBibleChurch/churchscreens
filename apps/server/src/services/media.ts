@@ -7,21 +7,36 @@ import { isPsd, psdToPng } from './psd.js';
 import { ObjectId } from 'mongodb';
 import type { Ctx } from '../context.js';
 import type { AssetDoc, RenditionDoc } from '../db.js';
+import { memoryLimitMb, videoProfile, type VideoProfile } from './videoProfile.js';
 
 export interface VideoProbe {
   width: number; height: number; durationSec: number; fps: number; codec: string; profile?: string; pixFmt?: string; hasAudio: boolean; audioCodec?: string;
   bitRate: number; container: string; hdr: boolean; rotation: number;
 }
 
-function run(cmd: string, args: string[], opts: { onLine?: (l: string) => void } = {}): Promise<{ code: number; stdout: string; stderr: string }> {
+/** A failure worth trying again: ffmpeg was killed (almost always out of memory) or stopped making progress, or the network dropped. */
+export class TransientError extends Error { transient = true; }
+const isTransient = (e: any) => !!e?.transient || ['ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EPIPE', 'EAI_AGAIN'].includes(e?.code) || ['TimeoutError', 'NetworkingError'].includes(e?.name) || e?.$metadata?.httpStatusCode >= 500;
+
+function run(cmd: string, args: string[], opts: { onLine?: (l: string) => void; stallMs?: number } = {}): Promise<{ code: number; signal: string | null; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
-    let stdout = ''; let stderr = ''; let buf = '';
-    p.stdout.on('data', (d) => { const s = d.toString(); if (opts.onLine) { buf += s; const lines = buf.split('\n'); buf = lines.pop() ?? ''; lines.forEach(opts.onLine); } else stdout += s; });
-    p.stderr.on('data', (d) => { stderr += d.toString(); if (stderr.length > 20000) stderr = stderr.slice(-20000); });
-    p.on('error', (e) => reject(new Error(`${cmd} could not start: ${e.message}`)));
-    p.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }));
+    let stdout = ''; let stderr = ''; let buf = ''; let stalled = false;
+    // A conversion that stops reporting for this long is hung. Kill it so the job can be retried instead of sitting there forever.
+    let timer: NodeJS.Timeout | undefined;
+    const kick = () => { if (!opts.stallMs) return; clearTimeout(timer); timer = setTimeout(() => { stalled = true; p.kill('SIGKILL'); }, opts.stallMs); };
+    kick();
+    p.stdout.on('data', (d) => { kick(); const s = d.toString(); if (opts.onLine) { buf += s; const lines = buf.split('\n'); buf = lines.pop() ?? ''; lines.forEach(opts.onLine); } else stdout += s; });
+    p.stderr.on('data', (d) => { kick(); stderr += d.toString(); if (stderr.length > 20000) stderr = stderr.slice(-20000); });
+    p.on('error', (e) => { clearTimeout(timer); reject(new Error(`${cmd} could not start: ${e.message}`)); });
+    p.on('close', (code, signal) => { clearTimeout(timer); if (stalled) return reject(new TransientError('The video conversion stopped responding.')); resolve({ code: code ?? 1, signal, stdout, stderr }); });
   });
+}
+
+/** Turns a finished ffmpeg run into an error. A kill signal is not the file's fault, so it is retryable. */
+function ffmpegFailure(r: { code: number; signal: string | null; stderr: string }, what: string): Error {
+  if (r.signal) return new TransientError(`${what} The server ran out of memory or the conversion was interrupted.`);
+  return new Error(`${what} ` + r.stderr.split('\n').filter(Boolean).slice(-2).join(' '));
 }
 
 export async function probeVideo(ctx: Pick<Ctx, 'cfg'>, file: string): Promise<VideoProbe> {
@@ -66,21 +81,33 @@ function isCompliant(p: VideoProbe): boolean {
     && p.height <= 2160 && p.width <= 3840 && /mp4|mov/.test(p.container) && (!p.hasAudio || p.audioCodec === 'aac') && (p.bitRate === 0 || p.bitRate <= maxBr) && p.rotation === 0;
 }
 
-async function transcode(ctx: Pick<Ctx, 'cfg'>, src: string, dest: string, p: VideoProbe, capH: number, onProgress: (frac: number) => void) {
+async function transcode(ctx: Pick<Ctx, 'cfg'>, src: string, dest: string, p: VideoProbe, capH: number, onProgress: (frac: number) => void, prof: VideoProfile) {
   const fps = p.fps <= 30.5 ? 30 : 60;
+  const targetH = Math.min(capH, p.height);
+  const scale = `scale=-2:${targetH % 2 ? targetH - 1 : targetH}`;
+  const roomy = prof.name === 'roomy';
   const filters: string[] = [];
+  // Tone mapping works on 32-bit float frames (about 100 MB each at 4K), so on small machines shrink the picture first.
+  if (!roomy) filters.push(scale);
   if (p.hdr && (await hasZscale(ctx))) filters.push('zscale=t=linear:npl=100', 'format=gbrpf32le', 'zscale=p=bt709', 'tonemap=tonemap=hable:desat=0', 'zscale=t=bt709:m=bt709:r=tv');
   else if (p.hdr) filters.push('colorspace=all=bt709:iall=bt2020:fast=1');
-  const targetH = Math.min(capH, p.height);
-  filters.push(`scale=-2:${targetH % 2 ? targetH - 1 : targetH}`, `fps=${fps}`, 'format=yuv420p');
+  if (roomy) filters.push(scale);
+  filters.push(`fps=${fps}`, 'format=yuv420p');
   const maxrate = capH >= 2160 ? '35M' : '12M';
-  const args = ['-y', '-hide_banner', '-nostdin', '-i', src, '-map', '0:v:0', '-map', '0:a:0?', '-vf', filters.join(','), '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'medium', '-crf', '21',
-    '-maxrate', maxrate, '-bufsize', capH >= 2160 ? '70M' : '24M', '-c:a', 'aac', '-b:a', '160k', '-ac', '2', '-ar', '48000', '-movflags', '+faststart', '-metadata:s:v:0', 'rotate=0', '-progress', 'pipe:1', dest];
+  const args = ['-y', '-hide_banner', '-nostdin', ...(prof.decodeThreads ? ['-threads', String(prof.decodeThreads)] : []), '-i', src, '-map', '0:v:0', '-map', '0:a:0?',
+    ...(prof.encodeThreads ? ['-threads', String(prof.encodeThreads), '-filter_threads', '1', '-filter_complex_threads', '1'] : []),
+    '-vf', filters.join(','), '-c:v', 'libx264', '-profile:v', 'high', '-preset', prof.preset, '-crf', '21',
+    '-maxrate', maxrate, '-bufsize', roomy ? (capH >= 2160 ? '70M' : '24M') : maxrate, ...(prof.x264 ? ['-x264-params', prof.x264] : []),
+    '-c:a', 'aac', '-b:a', '160k', '-ac', '2', '-ar', '48000', '-movflags', '+faststart', '-metadata:s:v:0', 'rotate=0', '-progress', 'pipe:1', dest];
   const r = await run(ctx.cfg.FFMPEG_PATH, args, {
+    stallMs: STALL_MS,
     onLine: (l) => { const m = /^out_time_(?:us|ms)=(\d+)/.exec(l); if (m && p.durationSec) onProgress(Math.min(0.99, Number(m[1]) / 1e6 / p.durationSec)); },
   });
-  if (r.code !== 0) throw new Error('The video could not be converted. ' + r.stderr.split('\n').filter(Boolean).slice(-2).join(' '));
+  if (r.code !== 0 || r.signal) throw ffmpegFailure(r, 'The video could not be converted.');
 }
+
+/** How long ffmpeg may go without printing anything before it is treated as hung. It prints progress about twice a second. */
+const STALL_MS = 3 * 60_000;
 
 async function addRendition(ctx: Ctx, asset: AssetDoc, fileOrBuf: string | Buffer, kind: RenditionDoc['kind'], mime: string, ext: string, extra: Partial<RenditionDoc> = {}): Promise<RenditionDoc> {
   const stored = typeof fileOrBuf === 'string' ? await ctx.storage.putFile(fileOrBuf, ext) : await ctx.storage.putBuffer(fileOrBuf, ext);
@@ -94,23 +121,88 @@ async function setProgress(ctx: Ctx, a: AssetDoc, progress: number) {
   await ctx.events.publish({ type: 'asset.progress', orgId: String(a.orgId), assetId: String(a._id), progress });
 }
 
+/** A worker that has not reported in for this long is presumed dead (killed, restarted or out of memory). */
+export const HEARTBEAT_STALE_MS = 2 * 60_000;
+export const MAX_ATTEMPTS = 3;
+const HEARTBEAT_EVERY_MS = 15_000;
+const RETRY_DELAY_SEC = 5;
+
+export function giveUpMessage(a: Pick<AssetDoc, 'type'>) {
+  return a.type === 'video'
+    ? 'Processing was interrupted several times, most likely because the server ran out of memory. Try a shorter or lower-resolution video, then use Reprocess.'
+    : 'Processing was interrupted several times. Use Reprocess to try again.';
+}
+
+/**
+ * Takes the asset for processing. Returns null when another worker is actively on it (fresh heartbeat), so a duplicate or
+ * late-arriving job does nothing. A claim counts as an attempt; after MAX_ATTEMPTS the asset is failed instead of looping forever.
+ */
+async function claim(ctx: Ctx, assetId: string): Promise<{ asset: AssetDoc; attempt: number } | null> {
+  const { c } = ctx.d; const id = new ObjectId(assetId);
+  const stale = new Date(Date.now() - HEARTBEAT_STALE_MS);
+  const asset = await c.assets.findOneAndUpdate(
+    { _id: id, $or: [{ status: { $ne: 'processing' } }, { heartbeatAt: null }, { heartbeatAt: { $lt: stale } }] },
+    { $set: { status: 'processing', heartbeatAt: new Date(), error: null }, $inc: { attempts: 1 } }, { returnDocument: 'after' });
+  if (!asset) return null;
+  const attempt = asset.attempts ?? 1;
+  if (attempt > MAX_ATTEMPTS) {
+    await c.assets.updateOne({ _id: id }, { $set: { status: 'failed', error: giveUpMessage(asset), heartbeatAt: null, updatedAt: new Date() } });
+    await ctx.events.publish({ type: 'asset.updated', orgId: String(asset.orgId), assetId });
+    return null;
+  }
+  return { asset, attempt };
+}
+
+// On a small instance, keep sharp from holding on to decoded images between jobs.
+if (memoryLimitMb(Number(process.env.PROCESSING_MEMORY_MB) || null) < 1536) { sharp.cache(false); sharp.concurrency(1); }
+
 export async function processAsset(ctx: Ctx, assetId: string): Promise<void> {
   const { c } = ctx.d;
-  const asset = await c.assets.findOne({ _id: new ObjectId(assetId) });
-  if (!asset) return;
+  const claimed = await claim(ctx, assetId);
+  if (!claimed) return;
+  const { asset, attempt } = claimed;
+  // Report in while working so a crashed worker can be told apart from a slow one.
+  const beat = setInterval(() => { void c.assets.updateOne({ _id: asset._id }, { $set: { heartbeatAt: new Date() } }).catch(() => {}); }, HEARTBEAT_EVERY_MS);
+  let retry = false;
   try {
-    await c.assets.updateOne({ _id: asset._id }, { $set: { status: 'processing', progress: 0, error: null } });
+    await c.assets.updateOne({ _id: asset._id }, { $set: { progress: 0 } });
     await c.renditions.deleteMany({ assetId: asset._id, kind: { $in: ['playback', 'poster'] } });
     if (asset.type === 'image') await processImage(ctx, asset);
-    else if (asset.type === 'video') await processVideo(ctx, asset);
+    else if (asset.type === 'video') await processVideo(ctx, asset, attempt);
     else if (asset.type === 'url') { const { captureUrl } = await import('./snapshot.js'); await captureUrl(ctx, asset); }
-    await c.assets.updateOne({ _id: asset._id }, { $set: { status: 'ready', progress: 1, updatedAt: new Date() } });
+    await c.assets.updateOne({ _id: asset._id }, { $set: { status: 'ready', progress: 1, error: null, heartbeatAt: null, updatedAt: new Date() } });
   } catch (e: any) {
-    ctx.log.error({ err: e, assetId }, 'asset processing failed');
-    await c.assets.updateOne({ _id: asset._id }, { $set: { status: 'failed', error: String(e?.message ?? e).slice(0, 400), updatedAt: new Date() } });
-  }
+    ctx.log.error({ err: e, assetId, attempt }, 'asset processing failed');
+    retry = isTransient(e) && attempt < MAX_ATTEMPTS;
+    if (retry) {
+      await c.assets.updateOne({ _id: asset._id }, { $set: { status: 'processing', progress: 0, heartbeatAt: null, error: `Interrupted (${String(e?.message ?? e).slice(0, 160)}) Retrying, attempt ${attempt + 1} of ${MAX_ATTEMPTS}.`, updatedAt: new Date() } });
+    } else {
+      await c.assets.updateOne({ _id: asset._id }, { $set: { status: 'failed', heartbeatAt: null, error: String(e?.message ?? e).slice(0, 400), updatedAt: new Date() } });
+    }
+  } finally { clearInterval(beat); }
+  if (retry) await ctx.jobs.enqueueProcess(assetId, RETRY_DELAY_SEC);
   await ctx.events.publish({ type: 'asset.updated', orgId: String(asset.orgId), assetId });
   ctx.timelines.schedule(asset.orgId);
+}
+
+/**
+ * Picks up assets whose worker disappeared (the process was killed, the dyno restarted, a crash) so they do not sit on
+ * "processing" forever. Runs every minute from the worker, and once when it starts.
+ */
+export async function recoverStuckAssets(ctx: Ctx): Promise<number> {
+  const { c } = ctx.d;
+  const stale = new Date(Date.now() - HEARTBEAT_STALE_MS);
+  const lost = await c.assets.find({ status: 'processing', $or: [{ heartbeatAt: { $lt: stale } }, { heartbeatAt: null, updatedAt: { $lt: stale } }] }).toArray();
+  for (const a of lost) {
+    if ((a.attempts ?? 0) >= MAX_ATTEMPTS) {
+      await c.assets.updateOne({ _id: a._id, status: 'processing' }, { $set: { status: 'failed', error: giveUpMessage(a), heartbeatAt: null, updatedAt: new Date() } });
+      await ctx.events.publish({ type: 'asset.updated', orgId: String(a.orgId), assetId: String(a._id) });
+    } else {
+      ctx.log.warn({ assetId: String(a._id), attempts: a.attempts ?? 0 }, 'restarting stuck asset processing');
+      await ctx.jobs.enqueueProcess(String(a._id));
+    }
+  }
+  return lost.length;
 }
 
 /** Photoshop files are flattened to a temporary PNG so the rest of the pipeline can treat them like any image. */
@@ -156,31 +248,35 @@ async function processImage(ctx: Ctx, asset: AssetDoc) {
   } finally { await src.release(); }
 }
 
-async function processVideo(ctx: Ctx, asset: AssetDoc) {
+async function processVideo(ctx: Ctx, asset: AssetDoc, attempt = 1) {
+  const prof = videoProfile(memoryLimitMb(ctx.cfg.PROCESSING_MEMORY_MB), attempt);
+  ctx.log.info({ assetId: String(asset._id), attempt, profile: prof.name }, 'converting video');
   const src = await ctx.storage.localPath(asset.source.blobKey!);
   const work = path.join(ctx.cfg.tmpPathAbs, `vid-${crypto.randomBytes(6).toString('hex')}`);
   await fsp.mkdir(work, { recursive: true });
   try {
     const p = await probeVideo(ctx, src.path);
-    const is4k = p.height > 1088 && p.height >= 1800;
+    const compliant = isCompliant(p);
+    // Re-encoding 4K needs memory a small instance does not have. A 4K file that is already compliant is only copied, so it keeps its 4K version.
+    const is4k = p.height > 1088 && p.height >= 1800 && (compliant || prof.maxHeight >= 2160);
     const capH = is4k ? 2160 : 1080;
     let lastEmit = 0;
     const onProgress = (f: number) => { const now = Date.now(); if (now - lastEmit > 800) { lastEmit = now; void setProgress(ctx, asset, f); } };
     const main = path.join(work, 'playback.mp4');
-    if (isCompliant(p) && p.height <= capH) {
-      const r = await run(ctx.cfg.FFMPEG_PATH, ['-y', '-hide_banner', '-nostdin', '-i', src.path, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-movflags', '+faststart', main]);
-      if (r.code !== 0) throw new Error('The video could not be prepared. ' + r.stderr.split('\n').filter(Boolean).slice(-2).join(' '));
-    } else await transcode(ctx, src.path, main, p, capH, onProgress);
+    if (compliant && p.height <= capH) {
+      const r = await run(ctx.cfg.FFMPEG_PATH, ['-y', '-hide_banner', '-nostdin', '-i', src.path, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-movflags', '+faststart', '-progress', 'pipe:1', main], { stallMs: STALL_MS, onLine: () => {} });
+      if (r.code !== 0 || r.signal) throw ffmpegFailure(r, 'The video could not be prepared.');
+    } else await transcode(ctx, src.path, main, p, capH, onProgress, prof);
     const out = await probeVideo(ctx, main);
     await addRendition(ctx, asset, main, 'playback', 'video/mp4', '.mp4', { width: out.width, height: out.height, variant: is4k ? 'uhd' : undefined });
     if (is4k) {
       const hd = path.join(work, 'hd.mp4');
-      await transcode(ctx, src.path, hd, p, 1080, () => {});
+      await transcode(ctx, src.path, hd, p, 1080, () => {}, prof);
       const hp = await probeVideo(ctx, hd);
       await addRendition(ctx, asset, hd, 'playback', 'video/mp4', '.mp4', { width: hp.width, height: hp.height, variant: 'hd' });
     }
     const posterFile = path.join(work, 'poster.jpg');
-    const r = await run(ctx.cfg.FFMPEG_PATH, ['-y', '-hide_banner', '-nostdin', '-ss', String(Math.min(1, p.durationSec / 2)), '-i', main, '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', posterFile]);
+    const r = await run(ctx.cfg.FFMPEG_PATH, ['-y', '-hide_banner', '-nostdin', '-threads', '1', '-ss', String(Math.min(1, p.durationSec / 2)), '-i', main, '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', posterFile]);
     if (r.code === 0) await addRendition(ctx, asset, posterFile, 'poster', 'image/jpeg', '.jpg', { width: 640 });
     await ctx.d.c.assets.updateOne({ _id: asset._id }, { $set: { meta: { width: out.width, height: out.height, durationSec: out.durationSec, codec: 'h264', fps: out.fps, hasAudio: out.hasAudio } } });
   } finally { await src.release(); await fsp.rm(work, { recursive: true, force: true }); }

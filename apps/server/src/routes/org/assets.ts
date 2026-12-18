@@ -29,7 +29,7 @@ export function assetJson(ctx: Ctx, a: AssetDoc, rends: RenditionDoc[] = []) {
   const snap = [...rends].reverse().find((r) => r.kind === 'snapshot');
   const preview = a.type === 'image' ? playback : a.type === 'url' ? snap : playback;
   return {
-    id: String(a._id), type: a.type, name: a.name, status: a.status, progress: a.progress ?? (a.status === 'ready' ? 1 : 0), error: a.error ?? null, tags: a.tags, meta: a.meta,
+    id: String(a._id), type: a.type, name: a.name, status: a.status, progress: a.progress ?? (a.status === 'ready' ? 1 : 0), error: a.error ?? null, attempts: a.attempts ?? 0, tags: a.tags, meta: a.meta,
     design: a.design ?? null,
     source: { filename: a.source.filename, mime: a.source.mime, bytes: a.source.bytes, url: a.source.url }, refreshEverySec: a.refreshEverySec, stream: a.stream ? { live: a.stream.live, checkedAt: a.stream.checkedAt?.toISOString() } : undefined,
     posterUrl: poster ? blobUrl(ctx, poster.sha256) : preview && a.type !== 'video' ? blobUrl(ctx, preview.sha256) : null,
@@ -169,7 +169,7 @@ export async function assetRoutes(app: FastifyInstance, ctx: Ctx) {
   r.post('/assets/:id/reprocess', { preHandler: guard(app, ctx, 'admin'), schema: { params: IdParam } }, async (req) => {
     const a = await getOwned(ctx.d.c.assets, req.params.id, req.oa!, 'That asset');
     if (a.type === 'stream') throw bad('Livestreams are not processed.');
-    await ctx.d.c.assets.updateOne({ _id: a._id }, { $set: { status: 'processing', progress: 0, error: null } });
+    await ctx.d.c.assets.updateOne({ _id: a._id }, { $set: { status: 'processing', progress: 0, error: null, attempts: 0, heartbeatAt: null } });
     await ctx.jobs.enqueueProcess(String(a._id));
     return { ok: true };
   });

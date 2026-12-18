@@ -46,6 +46,7 @@ ChurchScreens is configured with environment variables. With Docker Compose, put
 | Variable | Default | Meaning |
 |---|---|---|
 | `IMAGE_MAX_EDGE` | `3840` | The longest side, in pixels, of the playback copy of an image (640 to 7680). Originals are always kept. |
+| `PROCESSING_MEMORY_MB` | detected | Memory available to the server, in MB. Video conversion picks lighter ffmpeg settings on small servers. It is read from the container's limit when unset; set it if detection is wrong. See [Media processing](/reference/media-processing). |
 | `IMAGE_JPEG_QUALITY` | `82` | JPEG quality of playback images (50 to 95). |
 | `FFMPEG_PATH`, `FFPROBE_PATH` | `ffmpeg`, `ffprobe` | Where the video tools are. The image includes them. |
 | `WORKER_CONCURRENCY` | `1` | How many processing jobs run at once per worker. |

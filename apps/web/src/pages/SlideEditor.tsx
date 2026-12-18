@@ -273,7 +273,7 @@ function EditView({ slide }: { slide?: any }) {
       {!isNew && slide.pendingRevision && !slide.pendingSubmitted && !admin && <Banner tone="info" title="Your edit isn’t submitted yet">The live version keeps playing until an admin approves your changes.</Banner>}
       {!isNew && slide.pendingSubmitted && !admin && status === 'published' && <Banner tone="pending" title="Edit waiting for approval">An admin will review your changes. The live version keeps playing.</Banner>}
       {!isNew && status === 'published' && slide.paused && <Banner tone="pending" title="This slide is paused">It stays approved and in its playlists, but screens skip it until it’s resumed.</Banner>}
-      {!isNew && board && <Banner tone="info" title="Generated from Planning Center">This slide’s picture is redrawn automatically from your calendar, so changes to the graphic are replaced. <a className="underline" href={`/slides/calendar/${slide.id}`} onClick={(e) => { e.preventDefault(); nav(`/slides/calendar/${slide.id}`); }}>Edit the layout</a>.</Banner>}
+      {!isNew && board && <Banner tone="info" title="Generated from Planning Center">This slide’s picture is redrawn automatically from your calendar. Use <b>Edit</b> to change what it shows and how it looks.</Banner>}
       {archived && <Banner tone="info" title="This slide is archived">Restore it to edit or publish it.</Banner>}
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-col gap-6" style={{ flex: '2 1 520px' }}>
@@ -284,11 +284,11 @@ function EditView({ slide }: { slide?: any }) {
                 <div className="min-w-0"><span className="body-strong block truncate">{f.asset?.name ?? 'No graphic chosen'}</span>{f.asset?.meta?.width && <span className="caption text-faint">{f.asset.meta.width} × {f.asset.meta.height}</span>}</div>
                 <div className="flex flex-wrap items-end gap-3">
                   <SegmentedControl label="Fit" options={[{ value: 'cover', label: 'Fill' }, { value: 'contain', label: 'Fit' }]} value={f.fit} onChange={(v) => upd({ fit: v as any })} />
-                  {f.asset?.design && <Button disabled={locked || archived} onClick={() => nav(`/slides/design?asset=${f.assetId}${slide ? `&slide=${slide.id}` : ''}`)}>Edit design</Button>}
+                  {f.asset?.design && !board && <Button disabled={locked || archived} onClick={() => nav(`/slides/design?asset=${f.assetId}${slide ? `&slide=${slide.id}` : ''}`)}>Edit design</Button>}
                   {isNew && <Button onClick={() => nav('/slides/design')}>Design one</Button>}
                   {isNew && pco?.connected && <Button disabled={calBusy} onClick={() => setCalOpen(true)}>{calBusy ? 'Importing…' : 'From calendar'}</Button>}
-                  <Button disabled={locked || archived} icon="media" onClick={() => setPick(true)}>{f.assetId ? 'Change graphic' : 'Choose graphic'}</Button>
-                  {aiOn && f.assetId && f.asset?.type !== 'stream' && <Button disabled={locked || archived || suggesting} onClick={() => void openSuggestions()}>{suggesting ? 'Reading…' : 'Suggest details'}</Button>}
+                  {board ? <Button icon="edit" onClick={() => nav(`/slides/calendar/${slide.id}`)}>Edit</Button> : <Button disabled={locked || archived} icon="media" onClick={() => setPick(true)}>{f.assetId ? 'Change graphic' : 'Choose graphic'}</Button>}
+                  {aiOn && !board && f.assetId && f.asset?.type !== 'stream' && <Button disabled={locked || archived || suggesting} onClick={() => void openSuggestions()}>{suggesting ? 'Reading…' : 'Suggest details'}</Button>}
                 </div>
                 {suggested && <p className="caption text-muted">{suggested}</p>}
               </div>

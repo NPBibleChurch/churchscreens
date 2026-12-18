@@ -8,7 +8,8 @@ Everything in the spec's v1 is built:
 
 * **Server** (`apps/server`): Fastify + MongoDB + Agenda. Slides with run windows, playlists with tag rules, weekly and one-time schedules compiled per screen, the editor → admin approval workflow, device pairing and the device protocol, tus uploads with ffmpeg/sharp processing, URL snapshots, HLS stream slides, S3 or disk storage, audit log, API tokens, TOTP, magic links. One image, `ROLE=web|worker`.
 * **Admin UI** (`apps/web`): React + Tailwind on the design system, light and dark, responsive.
-* **Mac player** (`clients/mac`): SwiftUI menu-bar app that publishes a video-only (optionally with audio) NDI source.
+* **Mac player** (`clients/mac`): SwiftUI menu-bar app that publishes a video-only (optionally with audio) NDI source or drives a full-screen display.
+* **Android TV player** (`clients/android-tv`): Kotlin + Media3 app for Android TV / Google TV boxes and sticks. Same pairing flow and offline cache; plays straight to the TV's HDMI.
 
 Screenshots of every screen and of the player are in `docs/screenshots/`.
 
@@ -24,6 +25,7 @@ Then open `PUBLIC_URL`, create the owner account, install the [Mac player](https
 * **[Full documentation](https://npbiblechurch.github.io/churchscreens/)**: guides for everyone from volunteers to developers.
 * [Self-hosting](https://npbiblechurch.github.io/churchscreens/self-hosting/docker/): TLS, storage, email, backups, scaling.
 * [Mac player](https://npbiblechurch.github.io/churchscreens/mac-player/install/): install, ProPresenter setup, build and sign, updates.
+* [Android TV player](https://npbiblechurch.github.io/churchscreens/android-tv/install/): sideload, pair, kiosk setup, troubleshooting.
 * [Development](https://npbiblechurch.github.io/churchscreens/contributing/development/): running from source and the test commands.
 
 ## What's here
@@ -32,7 +34,7 @@ Then open `PUBLIC_URL`, create the owner account, install the [Mac player](https
 |---|---|
 | `spec/churchscreens-spec.md` | The product and technical spec: Fastify + MongoDB + React/Tailwind server, the Mac NDI player into ProPresenter, scheduling, approval workflow, self-hosted mode, deployment. |
 | `design-system/` | The ChurchScreens brand and design system: `README.md` (brand book), `tokens.json` / `tokens.css` (colours in light and dark, type, spacing, radius, shadows), `components/` (React bundle as `window.ChurchScreens`, stylesheet, types, a README and preview per component), `assets/Logos/` (arch mark, lockup, app icon). |
-| `apps/server`, `apps/web`, `packages/shared`, `clients/mac` | The implementation. |
+| `apps/server`, `apps/web`, `packages/shared`, `clients/mac`, `clients/android-tv` | The implementation. |
 | `mockups/` | The admin UI mockups: Dashboard, Slides, Review slide and Schedule, each in light and dark, plus the shared sidebar. `ds/churchscreens/` is the copy of the design system they load. |
 
 ## Live versions

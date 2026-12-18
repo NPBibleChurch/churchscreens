@@ -1,0 +1,84 @@
+name: Android TV player (rolling build)
+
+# Every push to main that touches the Android TV player builds it and replaces the APK on one rolling
+# pre-release, tagged `android-tv-latest`.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'clients/android-tv/**'
+      - '.github/workflows/android-latest.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android-tv-latest
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test
+        working-directory: clients/android-tv
+        run: ./gradlew testDebugUnitTest
+
+      - name: Build the APK
+        working-directory: clients/android-tv
+        env:
+          # Optional repository secrets for a build signed with your own key (so updates install over the top).
+          # Without them the build is signed with the debug key, which is fine for sideloading.
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          fi
+          # 0.0.N sorts below every tagged release, so a rolling build never looks newer than a real version.
+          export VERSION_NAME="0.0.${GITHUB_RUN_NUMBER}" VERSION_CODE="${GITHUB_RUN_NUMBER}"
+          ./gradlew assembleRelease
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/ChurchScreensTV.apk
+          ls -la dist
+
+      - name: Publish to the rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: android-tv-latest
+        run: |
+          SHORT="${GITHUB_SHA::7}"
+          SUBJECT="$(git log -1 --format=%s)"
+          cat > notes.md <<EOF
+          Rolling build of the Android TV player from \`main\`. It is replaced on every push that changes \`clients/android-tv\`.
+
+          | | |
+          |---|---|
+          | Commit | [\`${SHORT}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}) ${SUBJECT} |
+          | Build | #${GITHUB_RUN_NUMBER} (version 0.0.${GITHUB_RUN_NUMBER}) |
+          | Built | $(date -u +'%Y-%m-%d %H:%M UTC') |
+
+          **Install:** sideload \`ChurchScreensTV.apk\` onto an Android TV or Google TV device (for example with \`adb install\`). See the docs for the full steps.
+          EOF
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$TAG"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Android TV player (latest main)" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" --title "Android TV player (latest main)" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
+          fi
+          gh release upload "$TAG" clients/android-tv/dist/ChurchScreensTV.apk --clobber

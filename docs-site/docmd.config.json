@@ -60,6 +60,14 @@
       ]
     },
     {
+      "title": "Android TV player", "icon": "tv", "collapsible": true,
+      "children": [
+        { "title": "Install and pair", "path": "/android-tv/install" },
+        { "title": "Kiosk and start on boot", "path": "/android-tv/kiosk" },
+        { "title": "Troubleshooting", "path": "/android-tv/troubleshooting" }
+      ]
+    },
+    {
       "title": "Self-hosting", "icon": "server", "collapsible": true,
       "children": [
         { "title": "Install with Docker", "path": "/self-hosting/docker" },

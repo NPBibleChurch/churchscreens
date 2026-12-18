@@ -5,7 +5,7 @@ description: "Pair, name, group and control your screens."
 
 # Screens
 
-A **screen** is one output that plays your schedule: usually a TV or projector driven by a Mac running the [ChurchScreens player](/mac-player/install).
+A **screen** is one output that plays your schedule: usually a TV or projector driven by a Mac running the [ChurchScreens player](/mac-player/install) or by an Android TV or Google TV device running the [TV player](/android-tv/install).
 
 ![The screens page](/assets/img/screens.png)
 

@@ -71,15 +71,30 @@ export function useTheme(saved?: ThemePref) {
 }
 
 // ---- live updates ----
+const ALL = Symbol('all');
+/** Queries that show live screen state. Everything else is left alone on a heartbeat. */
+const LIVE_SCREEN_KEYS = new Set(['screens', 'dashboard', 'screen-logs', 'timeline-bar']);
 export function useLiveUpdates(enabled: boolean, orgSlug?: string) {
   const qc = useQueryClient();
   React.useEffect(() => {
     if (!enabled) return;
-    let ws: WebSocket | null = null; let closed = false; let t: any; let debounce: any;
+    let ws: WebSocket | null = null; let closed = false; let t: any; let debounce: any; let pending: Set<string> | typeof ALL | null = null;
     const connect = () => {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       ws = new WebSocket(`${proto}://${location.host}/api/v1/events${orgSlug ? `?org=${encodeURIComponent(orgSlug)}` : ''}`);
-      ws.onmessage = () => { clearTimeout(debounce); debounce = setTimeout(() => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'o' }), 250); };
+      ws.onmessage = (m) => {
+        let e: { type?: string } = {};
+        try { e = JSON.parse(String(m.data)); } catch { /* treat as a general change */ }
+        if (e.type === 'hello') return; // sent on every connect; nothing has changed
+        // Screen heartbeats arrive constantly. Refresh only what shows live screen state, not every list (and every thumbnail) on the page.
+        const only = e.type === 'screen.heartbeat' || e.type === 'screen.status' ? LIVE_SCREEN_KEYS : null;
+        pending = only && pending ? (pending === ALL ? ALL : new Set([...pending, ...only])) : only ?? ALL;
+        clearTimeout(debounce);
+        debounce = setTimeout(() => {
+          const keys = pending; pending = null;
+          qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'o' && (keys === ALL || keys === null || keys.has(String(q.queryKey[2] ?? q.queryKey[1]))) });
+        }, 250);
+      };
       ws.onclose = () => { if (!closed) t = setTimeout(connect, 3000); };
     };
     connect();

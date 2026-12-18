@@ -10,8 +10,11 @@ export const OrgParam = z.object({ org: z.string().optional() });
 export const toOid = (v: string, what = 'id') => { if (!/^[a-f0-9]{24}$/i.test(v)) throw bad(`Not a valid ${what}.`); return new ObjectId(v); };
 
 /** Signed, time-limited URL for a blob: lets <img>/<video> tags load media without sending cookies. */
-export function blobUrl(ctx: Ctx, sha256: string, ttlSec = 12 * 3600): string {
-  const exp = Math.floor(Date.now() / 1000) + ttlSec;
+export function blobUrl(ctx: Ctx, sha256: string, ttlSec = 24 * 3600): string {
+  // Round the expiry to a fixed window so the same file keeps the same URL between API responses. A URL that changed on every
+  // response made the browser re-download every thumbnail whenever a list refreshed. The link stays valid for at least half of ttlSec.
+  const win = Math.floor(ttlSec / 2);
+  const exp = (Math.floor(Date.now() / 1000 / win) + 2) * win;
   return `/blob/${sha256}?exp=${exp}&sig=${signAsset(ctx.cfg.SESSION_SECRET, sha256, exp)}`;
 }
 

@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: clients/mac/.build
           key: swiftpm-${{ runner.os }}-${{ hashFiles('clients/mac/Package.swift', 'clients/mac/Package.resolved') }}

@@ -28,7 +28,7 @@ Without any settings the app is **ad-hoc signed**, which is fine for your own Ma
 | `CODESIGN_IDENTITY` | Your *Developer ID Application* certificate name |
 | `NOTARY_PROFILE` | A `notarytool` keychain profile, to notarize and staple the result |
 | `UPDATE_PUBLIC_KEY` | The public key the app trusts for [self-updates](/mac-player/updates) |
-| `NDI_LIB` | Path to `libndi.dylib`, to bundle NDI inside the app instead of asking people to install NDI Tools (check NDI's licence terms first) |
+| `NDI_LIB` | Path to `libndi.dylib`, to bundle NDI inside the app instead of asking people to install NDI Tools (check NDI's license terms first) |
 | `BUILD` | The build number |
 
 ```bash
@@ -46,7 +46,7 @@ Two GitHub Actions workflows publish the app:
 
 To sign in CI, add the signing values as repository secrets; without them the workflows publish ad-hoc-signed builds.
 
-## How the player is organised
+## How the player is organized
 
 | Part | Does |
 |---|---|

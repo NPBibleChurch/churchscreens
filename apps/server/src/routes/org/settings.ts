@@ -24,7 +24,7 @@ export async function settingsRoutes(app: FastifyInstance, ctx: Ctx) {
   }) } }, async (req) => {
     const { org, actor } = req.oa!; const b = req.body; const set: any = {};
     if (b.name) set.name = b.name;
-    if (b.timezone) { try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }); } catch { throw bad('That time zone is not recognised.'); } set.timezone = b.timezone; }
+    if (b.timezone) { try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }); } catch { throw bad('That time zone is not recognized.'); } set.timezone = b.timezone; }
     for (const [k, v] of Object.entries(b.settings ?? {})) if (v !== undefined) set[`settings.${k}`] = v;
     if (Object.keys(set).length) await ctx.d.c.orgs.updateOne({ _id: org._id }, { $set: set });
     await audit(ctx, org._id, actor, 'org.update', { type: 'org', id: String(org._id), name: org.name }, b);

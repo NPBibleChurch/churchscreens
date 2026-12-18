@@ -46,7 +46,7 @@ public enum TimelineEngine {
         return segment(at: t, in: timeline)?.sequence.first
     }
 
-    /// Every asset hash the timeline needs inside `horizon` seconds from `now`. Used to prioritise downloads.
+    /// Every asset hash the timeline needs inside `horizon` seconds from `now`. Used to prioritize downloads.
     public static func neededHashes(from now: Date, horizon: TimeInterval, in timeline: Timeline) -> [String] {
         var seen = Set<String>(); var out: [String] = []
         for s in timeline.segments where s.to > now && s.from < now.addingTimeInterval(horizon) {

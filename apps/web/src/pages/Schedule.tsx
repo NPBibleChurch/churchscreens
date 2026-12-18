@@ -33,7 +33,7 @@ export function SchedulePage() {
   if (screens.isError) return <ErrorNote error={screens.error} />;
   if (!screens.data?.length) return <><PageHeader title="Schedule" sub="Weekly blocks pick the playlist. One-time schedules win while they run." /><Empty icon="schedule" title="Pair a screen first">Schedules belong to screens. Pair one on the Screens page.</Empty></>;
 
-  // Colours are assigned per playlist so a playlist looks the same all week.
+  // Colors are assigned per playlist so a playlist looks the same all week.
   const plIds = (playlists.data ?? []).map((p) => p.id);
   const toneOf = (pid: string) => TONES[Math.max(0, plIds.indexOf(pid)) % TONES.length];
   const blocks = (tl.data?.segments ?? []).filter((g: any) => !/Default$/.test(g.level) && g.playlistId !== null || g.streamTakeover);

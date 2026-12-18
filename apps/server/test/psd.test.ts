@@ -13,7 +13,7 @@ const solid = (w: number, h: number, r: number, g: number, b: number, a = 255) =
 /** Builds a PSD. With `preview` the file carries a stored flattened image; without it, like Photoshop without Maximize Compatibility, only the layers are there. */
 function make(children: any[], w: number, h: number, preview?: [number, number, number]) {
   const doc: any = { width: w, height: h, children };
-  if (preview) { doc.imageData = solid(w, h, ...preview); doc.imageData.data[3] = 255; doc.imageData.data[0] = 99; } // one off-colour pixel so it isn't mistaken for a placeholder
+  if (preview) { doc.imageData = solid(w, h, ...preview); doc.imageData.data[3] = 255; doc.imageData.data[0] = 99; } // one off-color pixel so it isn't mistaken for a placeholder
   const buf = Buffer.from(writePsd(doc, { generateThumbnail: false }));
   const f = path.join(os.tmpdir(), `t-${Math.random().toString(36).slice(2)}.psd`); fs.writeFileSync(f, buf); return f;
 }
@@ -54,7 +54,7 @@ describe('psdToPng', () => {
     expect(near(await pixel(png, 190, 90), [0, 0, 255])).toBe(true);      // layer cropped to the canvas
   });
 
-  it('still opens a file made of one flat colour', async () => {
+  it('still opens a file made of one flat color', async () => {
     const png = await psdToPng(make([{ name: 'flat', left: 0, top: 0, imageData: solid(40, 40, 10, 200, 90) }], 40, 40, [10, 200, 90]));
     expect(near(await pixel(png, 20, 20), [10, 200, 90])).toBe(true);
   });

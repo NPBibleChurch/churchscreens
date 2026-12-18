@@ -45,7 +45,7 @@ object TimelineEngine {
         return segmentAt(p.segment.to, tl)?.sequence?.firstOrNull()
     }
 
-    /** Every asset hash the timeline needs inside the horizon, soonest first. Used to prioritise downloads. */
+    /** Every asset hash the timeline needs inside the horizon, soonest first. Used to prioritize downloads. */
     fun neededHashes(nowMs: Long, horizonMs: Long, tl: Timeline): List<String> {
         val seen = LinkedHashSet<String>()
         for (s in tl.segments) {

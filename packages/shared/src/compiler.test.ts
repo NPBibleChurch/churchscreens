@@ -186,7 +186,7 @@ describe('compileTimeline', () => {
     expect(entryAt(seg, CHI('2026-12-21T00:00:16Z'))!.entry.slideId).toBe('a');
   });
 
-  it('merges identical neighbours', () => {
+  it('merges identical neighbors', () => {
     const t = compileTimeline({ ...base, timezone: 'UTC', from: CHI('2026-12-21T00:00:00Z'), horizonDays: 2, slides: [slide('a', { window: { daysOfWeek: [0, 1, 2, 3, 4, 5, 6] } })], playlists: [pl('p', ['a'])], screenDefaultPlaylistId: 'p' });
     expect(t.segments).toHaveLength(1);
   });

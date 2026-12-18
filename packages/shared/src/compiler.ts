@@ -153,7 +153,7 @@ export function compileTimeline(input: CompileInput): CompiledTimeline {
     raw.push({ ...chosen, _key: key });
   }
 
-  // Merge neighbours with identical content so clients don't restart a loop on a no-op boundary.
+  // Merge neighbors with identical content so clients don't restart a loop on a no-op boundary.
   const segments: TimelineSegment[] = [];
   let prevKey = '';
   for (const r of raw) {

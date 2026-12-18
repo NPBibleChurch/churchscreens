@@ -5,7 +5,7 @@ description: "Make a simple announcement graphic in the browser."
 
 # Design a slide
 
-No graphic ready? The slide designer makes a clean text slide in the browser: a heading, a headline, a few details, on a colour or a gradient. It is meant for the everyday "Easter Service, 10 AM" announcement, not for artwork. For anything fancier, design it in your usual tool and upload it.
+No graphic ready? The slide designer makes a clean text slide in the browser: a heading, a headline, a few details, on a color or a gradient. It is meant for the everyday "Easter Service, 10 AM" announcement, not for artwork. For anything fancier, design it in your usual tool and upload it.
 
 Open it from **Slides → Design a slide**.
 
@@ -22,9 +22,9 @@ Open it from **Slides → Design a slide**.
 
 2. **Choose the look.** Under **Look**:
 
-   * **Background**: pick a swatch, or the last swatch to choose any colour.
-   * **Blend to a second colour**: turn it on to fade the background into another colour, corner to corner.
-   * **Text colour**: pick a swatch or any colour. Choose one that contrasts with the background so it is readable from across a room.
+   * **Background**: pick a swatch, or the last swatch to choose any color.
+   * **Blend to a second color**: turn it on to fade the background into another color, corner to corner.
+   * **Text color**: pick a swatch or any color. Choose one that contrasts with the background so it is readable from across a room.
    * **Size**: **Small**, **Medium** or **Large** text.
    * **Font**: **Sans** or **Serif**.
    * **Align**: **Left**, **Center** or **Right**.
@@ -37,7 +37,7 @@ Open it from **Slides → Design a slide**.
 
 ## Change it later
 
-A slide made this way remembers its design. Open the slide and choose **Edit design** to reopen the designer with your words and colours in place. Saving replaces the picture on that slide. The slide's run window, tags and status are untouched.
+A slide made this way remembers its design. Open the slide and choose **Edit design** to reopen the designer with your words and colors in place. Saving replaces the picture on that slide. The slide's run window, tags and status are untouched.
 
 To start another slide from scratch, use **Design one** on a new slide's page.
 

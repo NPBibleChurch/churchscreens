@@ -120,13 +120,13 @@ export async function psdToPng(file: string): Promise<Buffer> {
   const stored = d && d.data.length >= d.width * d.height * 4 ? to8(d.data) : null;
   const toPng = (raw: Uint8Array | Uint8ClampedArray | Buffer, width: number, height: number) =>
     sharp(Buffer.from(raw.buffer, raw.byteOffset, width * height * 4), { raw: { width, height, channels: 4 } }).png({ compressionLevel: 3 }).toBuffer();
-  // A real preview has detail. A blank or single-colour one is the placeholder Photoshop leaves without Maximize Compatibility.
+  // A real preview has detail. A blank or single-color one is the placeholder Photoshop leaves without Maximize Compatibility.
   if (stored && !uniform(stored)) return toPng(stored, d!.width, d!.height);
   const full = first.children?.length ? read(false) : null;
   if (full?.children?.length) {
     const raw = await compose(full.children as Layer[], full.width, full.height);
     if (!blank(raw)) return toPng(raw, full.width, full.height);
   }
-  if (stored && !blank(stored)) return toPng(stored, d!.width, d!.height); // genuinely one flat colour
+  if (stored && !blank(stored)) return toPng(stored, d!.width, d!.height); // genuinely one flat color
   throw new Error(NO_PREVIEW);
 }

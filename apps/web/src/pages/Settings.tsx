@@ -121,7 +121,7 @@ function Members() {
                 </tr>
               ))}
               {q.data.invitations.map((i: any) => (
-                <tr key={i.id}><td><div className="body-strong">{i.email}</div><div className="caption text-faint">Invitation pending</div></td><td><Badge tone="pending">{i.role}</Badge></td><td className="caption text-muted">Expires {DateTime.fromISO(i.expiresAt).toRelative()}</td><td className="text-right"><Button size="sm" variant="ghost" onClick={() => run(() => oapi.del(`/members/invitations/${i.id}`), 'Invitation cancelled.')}>Cancel</Button></td></tr>
+                <tr key={i.id}><td><div className="body-strong">{i.email}</div><div className="caption text-faint">Invitation pending</div></td><td><Badge tone="pending">{i.role}</Badge></td><td className="caption text-muted">Expires {DateTime.fromISO(i.expiresAt).toRelative()}</td><td className="text-right"><Button size="sm" variant="ghost" onClick={() => run(() => oapi.del(`/members/invitations/${i.id}`), 'Invitation canceled.')}>Cancel</Button></td></tr>
               ))}
             </tbody>
           </table></div>

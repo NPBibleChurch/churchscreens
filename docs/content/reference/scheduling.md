@@ -53,7 +53,7 @@ The timeline is split at every moment the answer can change:
 * a slide's run window opens or closes (its start, end, a day boundary, or a time-of-day range);
 * a one-time schedule starts or ends.
 
-Neighbouring stretches that would play exactly the same loop are merged, so a boundary that changes nothing does not restart the loop on screen.
+Neighboring stretches that would play exactly the same loop are merged, so a boundary that changes nothing does not restart the loop on screen.
 
 ### Loops are anchored
 

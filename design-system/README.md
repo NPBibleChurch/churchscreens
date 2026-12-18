@@ -2,7 +2,7 @@
 
 ChurchScreens schedules the announcement slides that play on a church's lobby and hallway screens. The brand is a **lit window in a quiet building**: calm, warm and dependable. It should feel like the church office on a weekday morning, not a tech startup. Volunteers and staff use it a few minutes a week, often on a phone, so the interface stays plain, readable and hard to get wrong.
 
-The mark is an arch-topped window in **pine** with a **candle** glow inside. Those two colours, the arch shape and a friendly grotesque display face are what people should remember.
+The mark is an arch-topped window in **pine** with a **candle** glow inside. Those two colors, the arch shape and a friendly grotesque display face are what people should remember.
 
 ## Voice
 
@@ -20,23 +20,23 @@ Examples:
 | Youth Room hasn't checked in for 2 hours. | Device heartbeat timeout (ERR 504). |
 | Gaps play the default playlist, Welcome loop. | Fallback content strategy: default. |
 
-## Colour
+## Color
 
-Two themes, **Light** (first, the fallback) and **Dark**. Every colour is a semantic token with a value per theme; always use the semantic token, never a raw step, in UI.
+Two themes, **Light** (first, the fallback) and **Dark**. Every color is a semantic token with a value per theme; always use the semantic token, never a raw step, in UI.
 
 **Identity**
 
 - `pine` (#1D5C4D light, #2F7A64 dark): the brand. Primary buttons, selected tab line, logo body. Text on it is `on-pine` (white).
 - `candle` (#E9A23B): the glow. Used sparingly, for attention: the pending count, one-time schedule blocks, the logo glow. Text on it is `on-candle` (ink), never white.
-- `plum` (#6B3A5B light, #B57CA3 dark): third colour, for special events and plum-tagged playlists.
+- `plum` (#6B3A5B light, #B57CA3 dark): third color, for special events and plum-tagged playlists.
 
-**Grounds and text** (a cool sage neutral, not grey and not cream)
+**Grounds and text** (a cool sage neutral, not gray and not cream)
 
 - `ground` page background → `surface` cards and sidebar → `surface-sunk` wells and tracks → `surface-raised` popovers.
 - `ink` primary text, `ink-muted` secondary, `ink-faint` timestamps and captions. All three pass 4.5:1 on ground and surface in both themes.
 - `line` hairlines (decorative only); `line-strong` input, select and switch borders (3:1).
 
-**Status** (each has a solid, a `-soft` background and an `-ink` text colour)
+**Status** (each has a solid, a `-soft` background and an `-ink` text color)
 
 - `live`: online, playing, published.
 - `candle-soft` / `candle-ink`: pending approval, waiting on someone.
@@ -86,6 +86,6 @@ On a Design canvas, load in this order: `tokens.css`, `components/bundle.css`, t
 
 Brand: `Logo`, `Icon` · Actions: `Button` · Status: `Badge` · Feedback: `Banner` · Layout: `Card` · Forms: `TextField`, `Select`, `Switch` · Navigation: `Tabs`, `SegmentedControl`, `NavItem` · Data: `StatCard`, `SlideCard`, `ScheduleBlock`, `Avatar`.
 
-Each component's README has its rules. The admin app is built in React + Tailwind: map Tailwind's theme colours, spacing and radii to these CSS variables (for example `colors.pine = 'var(--pine)'`) rather than using Tailwind's default palette.
+Each component's README has its rules. The admin app is built in React + Tailwind: map Tailwind's theme colors, spacing and radii to these CSS variables (for example `colors.pine = 'var(--pine)'`) rather than using Tailwind's default palette.
 
 Not yet in the system: toast, dialog, dropdown menu, combobox, date/time picker, data table, empty states.

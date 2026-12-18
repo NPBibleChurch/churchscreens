@@ -9,7 +9,7 @@ The schedule says which [playlist](/using/playlists) a screen plays at which tim
 
 ![The schedule](/assets/img/schedule.png)
 
-The grid shows the week for the chosen screen, one coloured box for each stretch of time and the playlist that plays in it. Use the arrows beside the date to move week to week. Below the grid are the lists you edit: **Weekly blocks**, **One-time schedules** and **Between blocks**.
+The grid shows the week for the chosen screen, one colored box for each stretch of time and the playlist that plays in it. Use the arrows beside the date to move week to week. Below the grid are the lists you edit: **Weekly blocks**, **One-time schedules** and **Between blocks**.
 
 ## Weekly blocks
 

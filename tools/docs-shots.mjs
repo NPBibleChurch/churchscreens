@@ -42,7 +42,7 @@ await step('slide-edit', async () => { await go(`/slides/${(live ?? pending).id}
 await step('slide-designer', async () => {
   await go('/slides/design'); await page.getByLabel('Small heading (optional)').fill('This Sunday');
   await page.getByLabel('Headline').fill('Easter Service at 10 AM'); await page.getByLabel('Details (optional)').fill('Invite a friend. Coffee and donuts in the lobby afterwards.');
-  await page.getByRole('button', { name: '#1f6f5a' }).first().click(); await page.getByLabel(/Blend to a second colour/).check();
+  await page.getByRole('button', { name: '#1f6f5a' }).first().click(); await page.getByLabel(/Blend to a second color/).check();
   await page.waitForTimeout(500); await save('slide-designer', { full: true, maxH: 1200 });
 });
 await step('media', async () => { await go('/media'); await save('media', { full: true, maxH: 1100 }); });

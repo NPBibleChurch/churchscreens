@@ -56,7 +56,7 @@ server {
 
 You can put Cloudflare in front. Two things to know:
 
-* Cloudflare's free plan limits request bodies to 100 MB, which blocks big video uploads through the proxy. Upload large videos via a **grey-cloud (DNS only)** hostname, or use a plan with a higher limit.
+* Cloudflare's free plan limits request bodies to 100 MB, which blocks big video uploads through the proxy. Upload large videos via a **gray-cloud (DNS only)** hostname, or use a plan with a higher limit.
 * Cloudflare blocks requests that look like scripts (for example Python's default user agent) with a 403. Send a normal `User-Agent` header from your own scripts when you use the [REST API](/reference/api).
 
 ## Home or church network only

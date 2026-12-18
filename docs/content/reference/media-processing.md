@@ -14,7 +14,7 @@ Files that cannot be read are refused at upload with a clear message and never r
 | Step | What happens |
 |---|---|
 | **Orientation** | The photo's rotation flag is applied, so a phone photo is the right way up. |
-| **Colour** | Converted to standard sRGB, so colours look the same on every screen. |
+| **Color** | Converted to standard sRGB, so colors look the same on every screen. |
 | **Metadata** | Camera and location data is removed from the playback copy. The original keeps it. |
 | **Size** | The long edge is capped at **3840 px** (`IMAGE_MAX_EDGE`). Smaller images are never enlarged. |
 | **Format** | **JPEG**, quality 82 (`IMAGE_JPEG_QUALITY`), efficiently compressed. If the image has **real transparency** it is saved as a compact PNG instead. An image whose transparency channel is fully opaque counts as opaque. |
@@ -38,8 +38,8 @@ The original `.psd` is kept and downloadable. Documents over 100 megapixels, fil
 | Step | What happens |
 |---|---|
 | **Inspect** | The format, size, frame rate and audio are read. |
-| **Convert** | H.264 (High profile), with the picture the same size as the source, up to 1080p (up to 2160p for 4K sources). HDR video is converted to standard colours so it does not look washed out. |
-| **Frame rate** | Normalised to **30 or 60** frames per second. |
+| **Convert** | H.264 (High profile), with the picture the same size as the source, up to 1080p (up to 2160p for 4K sources). HDR video is converted to standard colors so it does not look washed out. |
+| **Frame rate** | Normalized to **30 or 60** frames per second. |
 | **Quality** | Constant quality, with a bitrate cap (about 12 Mbit/s for HD, 35 for 4K) so a screen can always keep up. |
 | **Audio** | Kept, as stereo AAC, so screens with audio turned on can play it. |
 | **Streaming** | Set up to start playing before it has fully downloaded. |

@@ -138,7 +138,7 @@ Each asset is processed **once**: the original is kept, and one standard **playb
 
 | Asset type | Playback copy |
 |---|---|
-| Image | `sharp` → apply the EXIF rotation, convert to sRGB, strip metadata, cap the long edge at `IMAGE_MAX_EDGE` (default 3840 px, never upscale) → JPEG (default q82, mozjpeg), or palettised PNG only if the image has real transparency (an all-opaque alpha channel is treated as opaque). Images larger than 1920×1080 also get a 1920×1080 `hd` variant for screens that can't use the larger one. |
+| Image | `sharp` → apply the EXIF rotation, convert to sRGB, strip metadata, cap the long edge at `IMAGE_MAX_EDGE` (default 3840 px, never upscale) → JPEG (default q82, mozjpeg), or palettized PNG only if the image has real transparency (an all-opaque alpha channel is treated as opaque). Images larger than 1920×1080 also get a 1920×1080 `hd` variant for screens that can't use the larger one. |
 | Video | `ffmpeg` → H.264 High, SDR (HDR tone-mapped), same resolution as the source up to 1080p (or 2160p for 4K sources), fps normalized to 30 or 60, CRF ~21 with a bitrate cap, `+faststart`, AAC stereo kept, so screens with audio turned on can play it. Also extracts a poster frame. If the upload is already a compliant H.264 MP4 under the caps, it's used as-is (remux only). |
 | URL embed | Playwright (Chromium) captures a 1920×1080 (or 3840×2160) screenshot every `refreshEverySec` (default 300 s). Each capture is a new `snapshot` rendition with a new hash, and the manifest change gets pushed. TV clients may render the URL live instead (§7.2). |
 | Livestream | No transcoding. Stores the HLS URL plus the client's fallback. A worker health-checks it to show "live / offline" in the UI. |

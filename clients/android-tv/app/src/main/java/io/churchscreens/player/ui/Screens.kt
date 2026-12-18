@@ -192,7 +192,7 @@ private fun Fact(label: String, value: String, color: Color = Color.White) {
     }
 }
 
-/** Overlay for the "Identify" command: the screen's name on a candle-coloured card. */
+/** Overlay for the "Identify" command: the screen's name on a candle-colored card. */
 @Composable
 fun IdentifyOverlay(name: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

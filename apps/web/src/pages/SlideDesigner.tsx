@@ -18,7 +18,7 @@ const SIZES: [string, number, number][] = [['Small', 100, 44], ['Medium', 140, 6
 
 function fontFamily(d: Design) { return d.font === 'serif' ? 'Georgia, "Times New Roman", serif' : getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif'; }
 
-/** Splits text into lines that fit `max` pixels, honouring manual line breaks. */
+/** Splits text into lines that fit `max` pixels, honoring manual line breaks. */
 function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
   const out: string[] = [];
   for (const para of text.split('\n')) {
@@ -128,9 +128,9 @@ function Designer({ initial, fromAsset }: { initial: Design; fromAsset?: any }) 
           <Card title="Look">
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-2"><span className="body-strong">Background</span><Swatches label="Background" value={d.bg} onPick={(c) => set({ bg: c })} />
-                <label className="body flex items-center gap-2"><input type="checkbox" checked={!!d.bg2} onChange={(e) => set({ bg2: e.target.checked ? '#000000' : null })} /> Blend to a second colour</label>
-                {d.bg2 && <Swatches label="Second colour" value={d.bg2} onPick={(c) => set({ bg2: c })} />}</div>
-              <div className="flex flex-col gap-2"><span className="body-strong">Text colour</span><Swatches label="Text colour" value={d.color} onPick={(c) => set({ color: c })} /></div>
+                <label className="body flex items-center gap-2"><input type="checkbox" checked={!!d.bg2} onChange={(e) => set({ bg2: e.target.checked ? '#000000' : null })} /> Blend to a second color</label>
+                {d.bg2 && <Swatches label="Second color" value={d.bg2} onPick={(c) => set({ bg2: c })} />}</div>
+              <div className="flex flex-col gap-2"><span className="body-strong">Text color</span><Swatches label="Text color" value={d.color} onPick={(c) => set({ color: c })} /></div>
               <SegmentedControl label="Size" options={SIZES.map((s) => ({ value: s[0], label: s[0] }))} value={sizeKey} onChange={(v) => { const s = SIZES.find((x) => x[0] === v)!; set({ headSize: s[1], bodySize: s[2] }); }} />
               <SegmentedControl label="Font" options={[{ value: 'sans', label: 'Sans' }, { value: 'serif', label: 'Serif' }]} value={d.font} onChange={(v) => set({ font: v as any })} />
               <SegmentedControl label="Align" options={[{ value: 'left', label: 'Left' }, { value: 'center', label: 'Center' }, { value: 'right', label: 'Right' }]} value={d.align} onChange={(v) => set({ align: v as any })} />

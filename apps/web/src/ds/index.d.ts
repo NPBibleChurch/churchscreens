@@ -26,7 +26,7 @@ export interface NavItemProps { label: string; icon?: IconName; href?: string; a
 export declare function NavItem(props: NavItemProps): React.ReactElement;
 export interface StatCardProps { label: string; value: React.ReactNode; note?: string; tone?: 'pending'|'offline' }
 export declare function StatCard(props: StatCardProps): React.ReactElement;
-export interface SlideCardProps { title: string; kicker?: string; /** Thumbnail fill when there is no image (a raw-scale colour). */ color?: string; /** Uploaded artwork URL; replaces the drawn thumbnail. */ image?: string; statuses?: Array<'live'|'pending'|'editPending'|'draft'|'archived'>; window?: string; playlists?: string }
+export interface SlideCardProps { title: string; kicker?: string; /** Thumbnail fill when there is no image (a raw-scale color). */ color?: string; /** Uploaded artwork URL; replaces the drawn thumbnail. */ image?: string; statuses?: Array<'live'|'pending'|'editPending'|'draft'|'archived'>; window?: string; playlists?: string }
 export declare function SlideCard(props: SlideCardProps): React.ReactElement;
 export interface ScheduleBlockProps { name: string; time?: string; tone?: 'pine'|'candle'|'plum'|'sage'|'special'; style?: React.CSSProperties }
 export declare function ScheduleBlock(props: ScheduleBlockProps): React.ReactElement;

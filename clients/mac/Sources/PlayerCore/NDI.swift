@@ -80,7 +80,7 @@ public final class NDIRuntime {
 
     private init() {}
 
-    /// Loads and initialises the runtime once. Returns false if no libndi could be found or the CPU is unsupported.
+    /// Loads and initializes the runtime once. Returns false if no libndi could be found or the CPU is unsupported.
     @discardableResult
     public func load() -> Bool {
         if handle != nil { return true }

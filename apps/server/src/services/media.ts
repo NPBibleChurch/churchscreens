@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import sharp from 'sharp';
+import { isPsd, psdToPng } from './psd.js';
 import { ObjectId } from 'mongodb';
 import type { Ctx } from '../context.js';
 import type { AssetDoc, RenditionDoc } from '../db.js';
@@ -112,8 +113,19 @@ export async function processAsset(ctx: Ctx, assetId: string): Promise<void> {
   ctx.timelines.schedule(asset.orgId);
 }
 
+/** Photoshop files are flattened to a temporary PNG so the rest of the pipeline can treat them like any image. */
+export async function decodable(ctx: Ctx, file: string, filename?: string): Promise<{ path: string; cleanup: () => Promise<void> }> {
+  if (!isPsd(filename)) return { path: file, cleanup: async () => {} };
+  await fsp.mkdir(ctx.cfg.tmpPathAbs, { recursive: true });
+  const tmp = path.join(ctx.cfg.tmpPathAbs, `psd-${crypto.randomBytes(6).toString('hex')}.png`);
+  await fsp.writeFile(tmp, await psdToPng(file));
+  return { path: tmp, cleanup: () => fsp.rm(tmp, { force: true }) };
+}
+
 async function processImage(ctx: Ctx, asset: AssetDoc) {
-  const src = await ctx.storage.localPath(asset.source.blobKey!);
+  const orig = await ctx.storage.localPath(asset.source.blobKey!);
+  const dec = await decodable(ctx, orig.path, asset.source.filename).catch(async (e) => { await orig.release(); throw e; });
+  const src = { path: dec.path, release: async () => { await dec.cleanup(); await orig.release(); } };
   try {
     const meta = await probeImage(src.path);
     const base = () => sharp(src.path, { failOn: 'error', animated: false }).rotate().toColorspace('srgb');

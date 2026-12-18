@@ -19,7 +19,7 @@ export function AssetPicker({ open, onClose, onPick, types }: { open: boolean; o
   };
   return (
     <Dialog open={open} onClose={onClose} title="Choose a graphic" wide
-      footer={<><input ref={fileRef} type="file" accept="image/*,video/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} /><Button icon="upload" disabled={uploading !== null} onClick={() => fileRef.current?.click()}>{uploading !== null ? `Uploading ${Math.round(uploading * 100)}%` : 'Upload new'}</Button><Button onClick={onClose}>Cancel</Button></>}>
+      footer={<><input ref={fileRef} type="file" accept="image/*,video/*,.psd" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} /><Button icon="upload" disabled={uploading !== null} onClick={() => fileRef.current?.click()}>{uploading !== null ? `Uploading ${Math.round(uploading * 100)}%` : 'Upload new'}</Button><Button onClick={onClose}>Cancel</Button></>}>
       <TextField label="Search" type="search" placeholder="Name or tag" value={q} onChange={(e) => setQ(e.target.value)} />
       {res.isLoading ? <Spinner /> : items.length === 0 ? <Empty icon="media" title="Nothing here yet">Upload an image or video to use it on a slide.</Empty> : (
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>

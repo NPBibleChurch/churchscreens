@@ -11,14 +11,16 @@ import type { Ctx } from '../../context.js';
 import type { AssetDoc, RenditionDoc } from '../../db.js';
 import { HttpError, bad, guard, notFound, type OrgAuth } from '../../http.js';
 import { audit } from '../../audit.js';
-import { probeImage, probeVideo } from '../../services/media.js';
+import { decodable, probeImage, probeVideo } from '../../services/media.js';
+import { isPsd } from '../../services/psd.js';
 import { assertPublicUrl } from '../../services/snapshot.js';
 import { IdParam, blobUrl, changed, getOwned, orgStorageBytes, toOid } from './util.js';
 
-const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tif', '.tiff']);
+const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tif', '.tiff', '.psd']);
 const VIDEO_EXT = new Set(['.mp4', '.m4v', '.mov', '.webm', '.mkv']);
 /** Image formats we accept, keyed by what sharp actually detects in the file (not the name or the client's MIME). SVG is deliberately absent: it can carry script. */
 const IMAGE_MIME: Record<string, string> = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', tiff: 'image/tiff', heif: 'image/avif' };
+const PSD_MIME = 'image/vnd.adobe.photoshop';
 const VIDEO_MIME: Record<string, string> = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska' };
 
 export function assetJson(ctx: Ctx, a: AssetDoc, rends: RenditionDoc[] = []) {
@@ -56,14 +58,17 @@ export async function createAssetFromFile(ctx: Ctx, oa: OrgAuth, f: { tmpPath: s
   let type: 'image' | 'video';
   if (IMAGE_EXT.has(ext) || f.mime?.startsWith('image/')) type = 'image';
   else if (VIDEO_EXT.has(ext) || f.mime?.startsWith('video/')) type = 'video';
-  else throw new HttpError(415, 'That file type is not supported. Upload a JPG, PNG, WebP, GIF, or an MP4, MOV or WebM video.', 'unsupported');
+  else throw new HttpError(415, 'That file type is not supported. Upload a JPG, PNG, WebP, GIF, PSD, or an MP4, MOV or WebM video.', 'unsupported');
   const meta: AssetDoc['meta'] = {};
   let mime = 'application/octet-stream';
   try {
     if (type === 'image') {
-      const m = await probeImage(f.tmpPath);
-      const known = IMAGE_MIME[String(m.format)];
-      if (!known) throw new Error('That image format is not supported. Use JPG, PNG, WebP, GIF or AVIF.');
+      const psd = isPsd(f.filename);
+      const dec = await decodable(ctx, f.tmpPath, f.filename);
+      let m: Awaited<ReturnType<typeof probeImage>>;
+      try { m = await probeImage(dec.path); } finally { await dec.cleanup(); }
+      const known = psd ? PSD_MIME : IMAGE_MIME[String(m.format)];
+      if (!known) throw new Error('That image format is not supported. Use JPG, PNG, WebP, GIF, AVIF or PSD.');
       mime = known;
       Object.assign(meta, { width: m.width, height: m.height, hasAlpha: m.hasAlpha });
     }

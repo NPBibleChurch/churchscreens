@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import pino from 'pino';
 import sharp from 'sharp';
+import { writePsd } from 'ag-psd';
 import { MongoClient } from 'mongodb';
 import type { FastifyInstance } from 'fastify';
 import { loadConfig } from '../src/config.js';
@@ -91,6 +92,24 @@ describe.skipIf(!reachable)('server API', () => {
     const create = await call('POST', '/api/v1/uploads', undefined, { 'tus-resumable': '1.0.0', 'upload-length': String(bytes.length), 'upload-metadata': meta });
     return call('PATCH', create.headers.location as string, bytes, { 'tus-resumable': '1.0.0', 'upload-offset': '0', 'content-type': 'application/offset+octet-stream' });
   }
+
+  it('accepts a Photoshop file and plays its flattened composite', async () => {
+    const w = 320; const h = 180; const data = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i++) { data[i * 4] = 200; data[i * 4 + 1] = 30; data[i * 4 + 2] = 60; data[i * 4 + 3] = 255; }
+    const psd = Buffer.from(writePsd({ width: w, height: h, imageData: { width: w, height: h, data } as any } as any));
+    const res = await tusUpload(psd, 'banner.psd', '');
+    expect(res.statusCode).toBeLessThan(300);
+    const id = res.headers['upload-asset-id'] as string;
+    for (let i = 0; i < 40; i++) { const a = (await call('GET', `/api/v1/assets/${id}`)).json(); if (a.status === 'ready') break; if (a.status === 'failed') throw new Error(a.error); await new Promise((r) => setTimeout(r, 250)); }
+    const rs = (await call('GET', `/api/v1/assets/${id}/renditions`)).json();
+    expect(rs.find((r: any) => r.kind === 'original').mime).toBe('image/vnd.adobe.photoshop');
+    const pb = rs.find((r: any) => r.kind === 'playback');
+    expect(pb).toMatchObject({ width: 320, height: 180, mime: 'image/jpeg' });
+    const img = await sharp(Buffer.from((await app.inject({ method: 'GET', url: pb.url })).rawPayload)).raw().toBuffer({ resolveWithObject: true });
+    expect(Math.abs(img.data[0] - 200)).toBeLessThan(12);
+    // a file that only claims to be a PSD is refused
+    expect((await tusUpload(Buffer.from('not really a psd'), 'fake.psd', '')).statusCode).toBeGreaterThanOrEqual(400);
+  });
 
   it('rejects SVG uploads and never stores a client-declared content type', async () => {
     const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script></svg>');

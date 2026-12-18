@@ -46,7 +46,7 @@ export function MediaPage() {
     <div onDragOver={(e) => { e.preventDefault(); if (can('editor')) setDrag(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDrag(false); }} onDrop={onDrop} className="flex flex-col gap-6">
       <PageHeader title="Media" sub="Images, videos, web pages and livestreams. Drop files anywhere to upload."
         actions={can('editor') && <>
-          <input ref={fileRef} type="file" multiple accept="image/*,video/*" hidden onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ''; }} />
+          <input ref={fileRef} type="file" multiple accept="image/*,video/*,.psd" hidden onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ''; }} />
           <Button icon="plus" onClick={() => setAdding(true)}>Add web page or stream</Button>
           <Button variant="primary" icon="upload" onClick={() => fileRef.current?.click()}>Upload</Button></>} />
       {drag && <div className="rounded-lg border-2 border-dashed border-pine bg-pine-soft p-8 text-center body-strong text-pine-ink" role="status">Drop to upload</div>}

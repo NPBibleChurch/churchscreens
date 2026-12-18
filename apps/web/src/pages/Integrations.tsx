@@ -174,3 +174,56 @@ export function BackupTab() {
     </div>
   );
 }
+
+// ---------------- Google sign-in ----------------
+const ROLES = [{ value: 'viewer', label: 'Viewer: can look, cannot change anything' }, { value: 'editor', label: 'Editor: can make slides and playlists' }, { value: 'admin', label: 'Admin: can also manage screens, people and settings' }];
+
+export function GoogleTab() {
+  const q = useOrgQuery<any>(['google'], '/google'); const qc = useQueryClient(); const toast = useToast();
+  const [f, setF] = React.useState<any>(null); const [secret, setSecret] = React.useState(''); const [useOwn, setUseOwn] = React.useState(false); const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState('');
+  React.useEffect(() => { if (q.data && !f) { setF({ enabled: q.data.enabled, domain: q.data.domain, defaultRole: q.data.defaultRole, autoJoin: q.data.autoJoin, required: q.data.required, clientId: q.data.clientId }); setUseOwn(!q.data.serverClient || !!q.data.clientId); } }, [q.data, f]);
+  if (q.isLoading || !f) return q.isError ? <ErrorNote error={q.error} /> : <Spinner />;
+  const d = q.data; const set = (p: object) => setF((x: any) => ({ ...x, ...p }));
+  const save = async () => {
+    setErr(''); setBusy(true);
+    try {
+      await oapi.put('/google', { enabled: f.enabled, domain: f.domain, defaultRole: f.defaultRole, autoJoin: f.autoJoin, required: f.required, ...(useOwn ? { clientId: f.clientId, ...(secret ? { clientSecret: secret } : {}) } : { clearClient: true }) });
+      setSecret(''); await qc.invalidateQueries({ queryKey: ['o'] }); toast('Saved.');
+    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="flex flex-col gap-6">
+      <Card title="Sign in with Google">
+        <p className="body text-muted">Let people at your church sign in with their Google Workspace account instead of a password. Only accounts on your domain are let in, and people who join this way start with the role you choose below.</p>
+        <div className="mt-4 flex flex-col gap-4">
+          {err && <Banner tone="offline" title="Couldn’t save">{err}</Banner>}
+          <Switch label="Turn on Google sign-in" description="Adds a Sign in with Google button to the sign-in page." checked={f.enabled} onChange={(v) => set({ enabled: v })} />
+          <TextField label="Your Google Workspace domain" placeholder="e.g. yourchurch.org" value={f.domain} onChange={(e) => set({ domain: e.target.value })} hint="Only accounts that end in this domain can sign in. Personal Gmail accounts are always refused." />
+          <Select label="Role for new people" value={f.defaultRole} onChange={(e) => set({ defaultRole: e.target.value })} options={ROLES} />
+          <Switch label="Let anyone on the domain join" description="Off: only people who already have an account here can use Google. On: the first sign-in creates their account." checked={f.autoJoin} onChange={(v) => set({ autoJoin: v })} />
+          <Switch label="Require Google sign-in" description="People can no longer sign in with a password or an emailed link, and invitations are accepted by signing in with Google. Owners can still use their password, so a Google problem never locks you out." checked={!!f.required} onChange={(v) => set({ required: v, ...(v ? { enabled: true } : {}) })} />
+          <p className="caption text-muted">Owners keep their role. An existing person's role is never changed by signing in with Google. You can change anyone's role later under Members.</p>
+        </div>
+      </Card>
+      <Card title="Google client">
+        <div className="flex flex-col gap-4">
+          {d.serverClient && <Switch label="Use my own Google client" description={useOwn ? 'This church uses the client below.' : 'Using the client set up by whoever runs this server.'} checked={useOwn} onChange={setUseOwn} />}
+          {useOwn && <>
+            <TextField label="Client ID" placeholder="…apps.googleusercontent.com" value={f.clientId} onChange={(e) => set({ clientId: e.target.value })} autoComplete="off" />
+            <TextField label="Client secret" type="password" placeholder={d.hasSecret ? `Saved (${d.secretHint}). Leave blank to keep it.` : ''} value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="new-password" />
+          </>}
+          <div className="flex flex-col gap-1"><span className="body-strong">Redirect address</span><code className="body break-all rounded border border-line p-2">{d.redirectUri}</code><span className="caption text-muted">Add this to the OAuth client’s <b>Authorized redirect URIs</b> in Google Cloud.</span></div>
+          <div><Button variant="primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</Button></div>
+        </div>
+      </Card>
+      <Card title="How to set up the client">
+        <ol className="body flex list-decimal flex-col gap-1 pl-5">
+          <li>In <b>Google Cloud Console</b>, open <b>APIs &amp; Services</b>, then <b>OAuth consent screen</b>, and choose <b>Internal</b>. That keeps it to your Workspace.</li>
+          <li>Open <b>Credentials</b>, choose <b>Create credentials</b>, then <b>OAuth client ID</b>, and pick <b>Web application</b>.</li>
+          <li>Paste the redirect address above into <b>Authorized redirect URIs</b>.</li>
+          <li>Copy the <b>Client ID</b> and <b>Client secret</b> here and save.</li>
+        </ol>
+      </Card>
+    </div>
+  );
+}

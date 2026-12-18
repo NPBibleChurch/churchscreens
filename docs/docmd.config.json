@@ -54,6 +54,7 @@
         { "title": "Webhooks and Slack", "path": "/using/webhooks" },
         { "title": "Backup and import", "path": "/using/backup" },
         { "title": "AI assist", "path": "/using/ai-assist" },
+        { "title": "Sign in with Google", "path": "/using/google-sign-in" },
         { "title": "Your account", "path": "/using/account" }
       ]
     },

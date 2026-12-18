@@ -15,6 +15,8 @@ export interface OrgSettings { defaultSlideDurationSec: number; archiveAfterDays
   /** Planning Center Calendar. `credEnc` is an encrypted JSON blob (a personal token or OAuth tokens) that is never sent to the browser. */
   pco?: { kind: 'token' | 'oauth'; credEnc: string; hint: string; account?: string | null; connectedAt: Date; options?: Partial<PcoOptions> } | null;
   /** A public link people without an account can use to send in a slide. Submissions wait for approval like any other slide. */
+  /** Sign in with a Google Workspace account. Only accounts of `domain` may sign in. `secretEnc` is encrypted and never sent to the browser. */
+  google?: { enabled: boolean; domain: string; defaultRole: 'viewer' | 'editor' | 'admin'; autoJoin: boolean; required?: boolean; clientId?: string | null; secretEnc?: string | null; secretHint?: string | null } | null;
   submissions?: { enabled: boolean; token: string; instructions?: string | null; requireEmail?: boolean } | null }
 export interface LocationDoc { _id: Id; orgId: Id; name: string; timezone?: string | null; createdAt: Date }
 export interface UserDoc { _id: Id; email: string; name: string; passwordHash: string | null; mfa: { enabled: boolean; secret?: string | null; pendingSecret?: string | null }; preferences: { theme: 'system' | 'light' | 'dark' }; createdAt: Date; lastLoginAt?: Date }

@@ -68,3 +68,10 @@ If you find a vulnerability, please **do not post the details publicly**. Open a
 * The [submission link](/using/submissions) is the only public write path. It accepts images only, re-checks every file by content, is rate limited, holds everything as pending, and uses a long random token that can be replaced at any time.
 * [Webhook](/using/webhooks) addresses are encrypted at rest and never returned by the API. Outgoing calls refuse private network addresses, do not follow redirects, and time out after eight seconds. Generic JSON calls are signed with HMAC-SHA256.
 * [Import](/using/backup) never uses file names from a zip as paths. Every file is re-validated and re-processed like an upload, and the manifest is schema-checked with size limits.
+
+## Google sign-in
+
+* Which church a sign-in is for is fixed when it starts and carried in a signed, ten-minute cookie in the same browser, along with a one-time nonce and a PKCE verifier. A callback without it is refused.
+* The ID token is checked for issuer, audience, expiry, nonce and a verified email. The Workspace domain claim and the email address must both match the church's domain, so personal accounts and look-alike domains are refused.
+* New accounts get the chosen default role, never Owner, and existing roles are never changed. The client secret is encrypted at rest and never sent to the browser.
+* When Google sign-in is required, the server refuses password, emailed-link and password-invitation sign-ins for everyone but owners. Owners are exempt on purpose, as a way back in if Google is misconfigured.

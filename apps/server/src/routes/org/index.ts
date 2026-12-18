@@ -8,6 +8,7 @@ import { screenRoutes } from './screens.js';
 import { scheduleRoutes } from './schedules.js';
 import { aiRoutes } from './ai.js';
 import { pcoRoutes } from './pco.js';
+import { googleRoutes } from './google.js';
 import { alertRoutes } from './alerts.js';
 import { webhookRoutes } from './webhooks.js';
 import { submissionRoutes } from './submissions.js';
@@ -24,6 +25,7 @@ export function orgRoutes(ctx: Ctx) {
     await scheduleRoutes(app, ctx);
     await aiRoutes(app, ctx);
     await pcoRoutes(app, ctx);
+    await googleRoutes(app, ctx);
     await alertRoutes(app, ctx);
     await webhookRoutes(app, ctx);
     await submissionRoutes(app, ctx);

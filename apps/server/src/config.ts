@@ -25,6 +25,12 @@ const Env = z.object({
   /** Planning Center OAuth app. When both are set, admins connect with a button; otherwise they paste a personal access token. */
   PCO_CLIENT_ID: z.string().optional(),
   PCO_CLIENT_SECRET: z.string().optional(),
+  /** Google sign-in for Workspace. Optional here: an admin can instead paste their own client in Settings. */
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /** Only for tests and proxies. */
+  GOOGLE_AUTH_URL: z.string().default('https://accounts.google.com/o/oauth2/v2/auth'),
+  GOOGLE_TOKEN_URL: z.string().default('https://oauth2.googleapis.com/token'),
   /** Only for tests and proxies. */
   PCO_API_URL: z.string().default('https://api.planningcenteronline.com'),
   PORT: z.coerce.number().default(8080),

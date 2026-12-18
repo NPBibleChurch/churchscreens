@@ -6,10 +6,10 @@ import { Badge, Banner, Button, Card, SegmentedControl, Select, Switch, Tabs, Te
 import { bytes, Dialog, Empty, ErrorNote, IconButton, PageHeader, Spinner, useConfirm, useToast } from '../ui';
 import { api, errMsg, oapi } from '../lib/api';
 import { PlanningCenterTab } from './PlanningCenter';
-import { BackupTab, SubmissionsTab, WebhooksTab } from './Integrations';
+import { BackupTab, GoogleTab, SubmissionsTab, WebhooksTab } from './Integrations';
 import { applyTheme, useOrgQuery, useSession, useTheme } from '../lib/session';
 
-const TABS = [['general', 'General'], ['locations', 'Locations'], ['members', 'Members'], ['tokens', 'API tokens'], ['storage', 'Storage'], ['planning-center', 'Planning Center'], ['submissions', 'Submission link'], ['webhooks', 'Webhooks'], ['backup', 'Backup'], ['audit', 'Audit log']] as const;
+const TABS = [['general', 'General'], ['locations', 'Locations'], ['members', 'Members'], ['google', 'Google sign-in'], ['tokens', 'API tokens'], ['storage', 'Storage'], ['planning-center', 'Planning Center'], ['submissions', 'Submission link'], ['webhooks', 'Webhooks'], ['backup', 'Backup'], ['audit', 'Audit log']] as const;
 
 export function SettingsPage() {
   const loc = useLocation();
@@ -27,6 +27,7 @@ export function SettingsPage() {
       {seg === 'tokens' && can('admin') && <Tokens />}
       {seg === 'storage' && <Storage />}
       {seg === 'planning-center' && can('admin') && <PlanningCenterTab />}
+      {seg === 'google' && can('admin') && <GoogleTab />}
       {seg === 'submissions' && can('admin') && <SubmissionsTab />}
       {seg === 'webhooks' && can('admin') && <WebhooksTab />}
       {seg === 'backup' && can('admin') && <BackupTab />}

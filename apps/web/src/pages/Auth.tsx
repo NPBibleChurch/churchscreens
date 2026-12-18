@@ -2,8 +2,9 @@ import * as React from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Banner, Button, Card, Logo, TextField, Select } from '../ds';
 import { api, errMsg, ApiError } from '../lib/api';
-import { queryClient, type Me } from '../lib/session';
+import { queryClient, urlOrgSlug, type Me } from '../lib/session';
 import { Spinner } from '../ui';
+import { GoogleButton } from '../components/GoogleButton';
 
 function Frame({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
@@ -33,6 +34,13 @@ export function LoginPage({ me }: { me: Me }) {
   const [info, setInfo] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [mode, setMode] = React.useState<'password' | 'magic'>('password');
+  const slug = urlOrgSlug();
+  const [google, setGoogle] = React.useState<{ enabled: boolean; domain: string | null; required?: boolean } | null>(null);
+  const [showPw, setShowPw] = React.useState(false);
+  React.useEffect(() => { api.get(`/auth/google/info${slug ? `?org=${encodeURIComponent(slug)}` : ''}`).then(setGoogle).catch(() => setGoogle(null)); }, [slug]);
+  const hideForm = !!google?.required && !showPw;
+  const gErr = new URLSearchParams(window.location.search).get('google');
+  const gMsg: Record<string, string> = { wrong_domain: `Only ${google?.domain ? `@${google.domain}` : 'your church’s Google'} accounts can sign in this way.`, not_a_member: 'There is no ChurchScreens account for that Google account yet. Ask an admin to invite you.', unverified: 'Google has not verified that email address.', cancelled: 'Google sign-in was cancelled.', expired: 'That sign-in took too long. Try again.', not_configured: 'Google sign-in is not turned on.' };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setInfo(''); setBusy(true);
     try {
@@ -46,8 +54,15 @@ export function LoginPage({ me }: { me: Me }) {
   return (
     <Frame title="Welcome back" sub="Sign in to manage your screens.">
       <form onSubmit={submit} className="flex flex-col gap-4">
+        {gErr && <Banner tone="offline">{gMsg[gErr] ?? 'Google sign-in did not work. Try again, or use your email.'}</Banner>}
+        {google?.enabled && <>
+          <GoogleButton onClick={() => { window.location.href = `/api/v1/auth/google/start${slug ? `?org=${encodeURIComponent(slug)}` : ''}`; }} />
+          {!hideForm && <p className="caption text-center text-muted">or use your email</p>}
+        </>}
+        {hideForm && <button type="button" className="caption self-center font-semibold text-pine-ink underline" onClick={() => setShowPw(true)}>Owner sign-in with a password</button>}
         {err && <Banner tone="offline">{err}</Banner>}
         {info && <Banner tone="info">{info}</Banner>}
+        {!hideForm && <>
         <TextField label="Email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         {mode === 'password' && <TextField label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
         {needTotp && <TextField label="Authenticator code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={totp} onChange={(e) => setTotp(e.target.value)} />}
@@ -55,6 +70,7 @@ export function LoginPage({ me }: { me: Me }) {
         <button type="button" className="caption self-center font-semibold text-pine-ink underline" onClick={() => { setMode(mode === 'password' ? 'magic' : 'password'); setErr(''); setInfo(''); }}>
           {mode === 'password' ? 'Email me a sign-in link instead' : 'Use my password instead'}
         </button>
+        </>}
         {me.mode.allowSignup && <p className="caption text-center text-muted">New church? <a href="/setup" className="font-semibold text-pine-ink underline">Create an account</a></p>}
       </form>
     </Frame>
@@ -107,6 +123,12 @@ export function InvitePage({ me }: { me: Me }) {
   };
   return (
     <Frame title={`Join ${inv.orgName}`} sub={`You’ve been invited as ${inv.role === 'admin' ? 'an' : 'a'} ${inv.role}.`}>
+      {inv.googleRequired ? (
+        <div className="flex flex-col gap-4">
+          <p className="body text-muted">{inv.orgName} uses Google to sign in. Sign in with the Google account for {inv.email} and you will be added with the role you were invited as.</p>
+          <GoogleButton onClick={() => { window.location.href = `/api/v1/auth/google/start${me.mode.selfHosted ? '' : `?org=${encodeURIComponent(inv.orgSlug)}`}`; }} />
+        </div>
+      ) : (
       <form onSubmit={submit} className="flex flex-col gap-4">
         {err && <Banner tone="offline">{err}</Banner>}
         <TextField label="Email" value={inv.email} readOnly disabled />
@@ -114,6 +136,7 @@ export function InvitePage({ me }: { me: Me }) {
         {!needAccount && !me.user && <p className="body text-muted">You already have an account. <a className="font-semibold text-pine-ink underline" href="/login">Sign in</a> as {inv.email}, then open this link again.</p>}
         <Button variant="primary" type="submit" disabled={!needAccount && !me.user}>Accept invitation</Button>
       </form>
+      )}
     </Frame>
   );
 }

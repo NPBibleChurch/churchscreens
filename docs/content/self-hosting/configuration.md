@@ -69,6 +69,7 @@ Optional. Without these, an admin connects Planning Center with a personal acces
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `PCO_CLIENT_ID`, `PCO_CLIENT_SECRET` | | The Client ID and Secret of an OAuth application you create at [api.planningcenteronline.com/oauth/applications](https://api.planningcenteronline.com/oauth/applications). When both are set, admins see a **Connect with Planning Center** button instead of the token fields. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | A Google OAuth web client for [Sign in with Google](/using/google-sign-in). The redirect address is `PUBLIC_URL/api/v1/auth/google/callback`. Optional: a church can paste its own client in Settings instead. |
 | `PCO_API_URL` | `https://api.planningcenteronline.com` | Only change this for testing against a mock. |
 
 Register this redirect URI on the OAuth application, exactly: `PUBLIC_URL` followed by `/api/v1/pco/oauth/callback`, for example `https://screens.example.org/api/v1/pco/oauth/callback`. One application serves every church on a multi-tenant server.

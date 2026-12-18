@@ -8,6 +8,7 @@ import type { OrgDoc, UserDoc } from '../db.js';
 import { COOKIE, HttpError, bad, requireUser, resetSingleOrgCache, setSession, userJson } from '../http.js';
 import { hashPassword, hashToken, newTotpSecret, randomToken, slugify, totpUri, verifyPassword, verifyTotp } from '../security.js';
 import { audit } from '../audit.js';
+import { REQUIRED_MSG, googleReady, googleRequiredFor } from '../services/google.js';
 
 export const defaultSettings = () => ({ defaultSlideDurationSec: 10, archiveAfterDays: 14, maxUploadMb: 4096, defaultPlaylistId: null as string | null });
 
@@ -60,6 +61,7 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
     const { email, password, totp } = req.body;
     const user = await ctx.d.c.users.findOne({ email: email.toLowerCase() });
     if (!user || !(await verifyPassword(user.passwordHash, password))) throw new HttpError(401, 'That email and password do not match.', 'bad_credentials');
+    const must = await googleRequiredFor(ctx, user._id); if (must) throw new HttpError(403, REQUIRED_MSG(must), 'google_required');
     if (user.mfa?.enabled) {
       if (!totp) throw new HttpError(401, 'Enter the 6-digit code from your authenticator app.', 'totp_required');
       if (!verifyTotp(user.mfa.secret!, totp)) throw new HttpError(401, 'That code is not right. Try the next one.', 'totp_invalid');
@@ -99,6 +101,8 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
   // --- Magic link ---
   r.post('/auth/magic', { schema: { body: z.object({ email: z.string().email() }) }, config: { rateLimit: { max: 5, timeWindow: '5 minutes' } } }, async (req) => {
     const user = await ctx.d.c.users.findOne({ email: req.body.email.toLowerCase() });
+    const must = user ? await googleRequiredFor(ctx, user._id) : null;
+    if (must) throw new HttpError(403, REQUIRED_MSG(must), 'google_required');
     if (user) {
       const token = randomToken(32);
       await ctx.d.c.loginTokens.insertOne({ _id: new ObjectId(), userId: user._id, tokenHash: hashToken(token), kind: 'magic', expiresAt: new Date(Date.now() + 15 * 60_000) });
@@ -109,6 +113,7 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
   r.post('/auth/magic/verify', { schema: { body: z.object({ token: z.string().min(10) }) }, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
     const t = await ctx.d.c.loginTokens.findOneAndDelete({ tokenHash: hashToken(req.body.token), kind: 'magic' });
     if (!t || t.expiresAt < new Date()) throw new HttpError(400, 'That sign-in link has expired. Ask for a new one.', 'expired');
+    const must = await googleRequiredFor(ctx, t.userId); if (must) throw new HttpError(403, REQUIRED_MSG(must), 'google_required');
     setSession(app, ctx, reply, t.userId);
     return { ok: true };
   });
@@ -138,12 +143,14 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!inv || inv.expiresAt < new Date()) throw new HttpError(404, 'This invitation has expired or was already used.', 'expired');
     const org = await ctx.d.c.orgs.findOne({ _id: inv.orgId });
     const existing = await ctx.d.c.users.findOne({ email: inv.email });
-    return { email: inv.email, role: inv.role, orgName: org?.name, hasAccount: !!existing };
+    return { email: inv.email, role: inv.role, orgName: org?.name, hasAccount: !!existing, googleRequired: !!org && inv.role !== 'owner' && !!org.settings.google?.required && googleReady(ctx, org), orgSlug: org?.slug };
   });
   r.post('/auth/invite/accept', { schema: { body: z.object({ token: z.string(), name: z.string().trim().min(1).max(120).optional(), password: z.string().min(10).max(200).optional() }) }, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
     const inv = await ctx.d.c.invitations.findOne({ tokenHash: hashToken(req.body.token), acceptedAt: { $exists: false } });
     if (!inv || inv.expiresAt < new Date()) throw new HttpError(404, 'This invitation has expired or was already used.', 'expired');
     let user = await ctx.d.c.users.findOne({ email: inv.email });
+    const invOrg = await ctx.d.c.orgs.findOne({ _id: inv.orgId });
+    if (invOrg && inv.role !== 'owner' && invOrg.settings.google?.required && googleReady(ctx, invOrg)) throw new HttpError(403, REQUIRED_MSG(invOrg), 'google_required');
     if (!user) {
       if (!req.body.name || !req.body.password) throw bad('Add your name and a password (10 characters or more) to finish.');
       user = { _id: new ObjectId(), email: inv.email, name: req.body.name, passwordHash: await hashPassword(req.body.password), mfa: { enabled: false }, preferences: { theme: 'system' }, createdAt: new Date() };

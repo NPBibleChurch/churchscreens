@@ -13,8 +13,8 @@
   },
   "dependencies": {
     "@agendajs/mongo-backend": "^4.0.6",
-    "@aws-sdk/client-s3": "^3.700.0",
-    "@aws-sdk/s3-request-presigner": "^3.700.0",
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/s3-request-presigner": "^3.1194.0",
     "@churchscreens/shared": "*",
     "@fastify/cookie": "^11.0.0",
     "@fastify/jwt": "^10.0.0",
@@ -28,7 +28,7 @@
     "@fontsource/source-serif-4": "^5.3.2",
     "ag-psd": "^34.2.8",
     "agenda": "^6.0.0",
-    "argon2": "^0.44.0",
+    "argon2": "^0.45.3",
     "fastify": "^5.5.0",
     "fastify-plugin": "^5.0.0",
     "fastify-type-provider-zod": "^7.0.0",
@@ -38,13 +38,13 @@
     "pino": "^10.4.0",
     "pino-pretty": "^13.0.0",
     "satori": "^0.67.1",
-    "sharp": "^0.34.0",
+    "sharp": "^0.35.6",
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1",
     "zod": "^4.6.7"
   },
   "optionalDependencies": {
-    "playwright": "^1.55.0"
+    "playwright": "^1.66.1"
   },
   "devDependencies": {
     "@types/luxon": "^3.7.1",
@@ -53,7 +53,7 @@
     "@types/ws": "^8.5.0",
     "@types/yauzl": "^3.4.0",
     "@types/yazl": "^3.3.1",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
